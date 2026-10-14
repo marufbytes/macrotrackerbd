@@ -1,0 +1,42 @@
+import { Moon, Sun, Target, RotateCcw } from 'lucide-react';
+
+interface Props {
+  isDark: boolean;
+  onToggleTheme: () => void;
+  onResetDay: () => void;
+}
+
+export default function Header({ isDark, onToggleTheme, onResetDay }: Props) {
+  return (
+    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/80 backdrop-blur-md transition-colors duration-300 dark:border-slate-800 dark:bg-slate-900/80">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-3">
+          <div className="rounded-xl bg-indigo-100 p-2 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400">
+            <Target className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="text-lg font-bold leading-tight tracking-tight sm:text-xl">MacroTracker BD</h1>
+            <p className="hidden text-xs text-slate-500 dark:text-slate-400 sm:block">Bangladeshi meal and macro tracker</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={onResetDay}
+            className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+          >
+            <RotateCcw className="h-4 w-4" />
+            <span className="hidden sm:inline">New Day</span>
+          </button>
+          <button
+            onClick={onToggleTheme}
+            aria-label="Toggle dark mode"
+            className="rounded-xl border border-slate-200 bg-slate-100 p-2 text-slate-600 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+          >
+            {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
+

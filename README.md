@@ -1,78 +1,150 @@
-# React + TypeScript + Vite
+# MacroTracker BD
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A responsive web application built to calculate health metrics and track daily calories, macros, and water intake for Bangladeshi meals.
 
-Currently, two official plugins are available:
+Live Site: https://meal-calorie-calculator-lime.vercel.app/  
+GitHub: https://github.com/marufbytes/meal_calorie_calculator
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## Overview
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+Most calorie tracking apps focus on Western foods. Logging everyday Bangladeshi meals like bhaat, daal, bhorta, ruti, and macher jhol is often difficult and inaccurate.
 
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
+MacroTracker BD solves this problem. It offers a simple web platform where users can calculate daily calorie targets, log authentic local dishes, and track hydration in one place.
 
-## Expanding the ESLint configuration
+I built this project out of a hobby and a practical daily need. The focus was on creating a fast, easy tool made for local food habits in Bangladesh. It runs directly in the browser without requiring user accounts or a paid backend.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+---
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## What It Does
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- **Bangladeshi Food Database:** Includes preloaded calories, protein, carbs, and fats for local rice dishes, breads, daal, fish, meat, bhorta, vaji, street snacks, sweets, and packaged brands.
+- **Health Metrics Calculator:** Calculates BMI with health status, BMR using the Mifflin-St Jeor formula, and TDEE across five activity levels.
+- **Flexible Unit Inputs:** Switch between centimeters or feet and inches for height, and kilograms or pounds for weight.
+- **Daily Calorie & Macro Goals:** Adjusts daily calorie and macro targets based on fitness goals like fat loss, maintenance, or muscle gain.
+- **Daily Meal Logging:** Organize food under Breakfast, Lunch, Dinner, and Snacks with quick portion controls.
+- **Open Food Facts Live Search:** Search packaged snacks by product name or barcode number to fetch live nutrition values.
+- **Water Intake Tracker:** Sets a daily water target based on body weight and logs intake with quick buttons.
+- **Interactive Charts:** Displays daily calorie progress and macro splits using visual charts.
+- **Auto-Save Storage:** Saves your profile, meals, and water logs in browser LocalStorage automatically.
+- **Dark and Light Interface:** Built-in theme toggle with clean icons across mobile, tablet, and desktop screens.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+---
 
+## Tech Stack
+
+- **Framework:** React (Vite)
+- **Language:** TypeScript
+- **UI & Styling:** Tailwind CSS, Lucide Icons
+- **Charts:** Recharts
+- **External API:** Open Food Facts API
+- **Storage:** Browser LocalStorage
+- **Hosting:** Vercel
+
+---
+
+## Project Structure
+
+```text
+meal_calorie_calculator/
+├── public/                          # Static favicon and SVG icons
+├── src/
+│   ├── assets/                      # Static images and logos
+│   ├── components/                  # UI components
+│   │   ├── FoodSearchModal.tsx      # Local database and live barcode search
+│   │   ├── Header.tsx               # Navigation header and theme toggle
+│   │   ├── MacroCharts.tsx          # Recharts calorie and macro visuals
+│   │   ├── MealSection.tsx          # Breakfast, lunch, dinner, and snack logs
+│   │   ├── MetricsCard.tsx          # BMI, BMR, TDEE, and water goal display
+│   │   ├── ProfileForm.tsx          # Age, gender, activity, and goal inputs
+│   │   ├── UnitInputs.tsx           # cm/ft-in and kg/lbs unit toggles
+│   │   └── WaterTracker.tsx         # Daily water intake tracker
+│   ├── data/
+│   │   └── foods/                   # Categorized Bangladeshi food datasets
+│   │       ├── bhortaAndVaji.ts
+│   │       ├── breadsAndRotis.ts
+│   │       ├── daalAndCurries.ts
+│   │       ├── drinksAndFruits.ts
+│   │       ├── fishItems.ts
+│   │       ├── helper.ts
+│   │       ├── index.ts             # Combines all food datasets
+│   │       ├── meatAndPoultry.ts
+│   │       ├── packagedAndBranded.ts
+│   │       ├── riceAndGrains.ts
+│   │       ├── streetAndFastFood.ts
+│   │       └── sweetsPithasAndBakery.ts
+│   ├── hooks/
+│   │   └── useLocalStorage.ts       # Persistent browser storage hook
+│   ├── services/
+│   │   └── openFoodFacts.ts         # Open Food Facts API service
+│   ├── types/
+│   │   └── index.ts                 # TypeScript interfaces
+│   ├── utils/                       # Calculation helpers
+│   │   ├── conversions.ts           # Height and weight unit conversions
+│   │   ├── health.ts                # BMI, BMR, TDEE, and water formulas
+│   │   └── nutrition.ts             # Macro and calorie totals
+│   ├── App.tsx                      # Main application layout
+│   ├── index.css                    # Tailwind CSS setup
+│   └── main.tsx                     # Application entry point
+├── eslint.config.js                 # ESLint configuration
+├── index.html                       # Root HTML file
+├── package.json                     # Dependencies and scripts
+├── postcss.config.js                # PostCSS configuration
+├── tailwind.config.js               # Tailwind CSS configuration
+├── tsconfig.json                    # TypeScript configuration
+└── vite.config.ts                   # Vite configuration
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+---
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Local Setup
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### Requirements
 
+- Node.js (v18 or higher)
+- npm or pnpm
+
+### 1. Clone the repository
+
+```bash
+git clone [https://github.com/marufbytes/meal_calorie_calculator.git](https://github.com/marufbytes/meal_calorie_calculator.git)
+cd meal_calorie_calculator
 ```
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+### 3. Run the dev server
+
+```bash
+npm run dev
+```
+
+Open http://localhost:5173 in your browser. No environment variables or database setup are needed.
+
+---
+
+## Deployment Notes
+
+This project is deployed on Vercel as a client-side React and Vite app. All user logs stay in the browser using `localStorage`. Live product lookups call the public Open Food Facts API directly without an API key.
+
+To deploy your own copy:
+1. Push your repository to GitHub.
+2. Import the project on Vercel.
+3. Keep the default Vite settings (`npm run build` and `dist` output folder).
+4. Hit Deploy.
+
+---
+
+## Author
+
+**Maruf Ahammed**  
+Department of Computer Science and Engineering  
+American International University-Bangladesh (AIUB)  
+Email: marufahammed496@gmail.com  
+Portfolio: https://marufahammed.me/index.html  
+GitHub: https://github.com/marufbytes

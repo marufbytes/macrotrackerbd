@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Apple, Coffee, Moon, Sun, Utensils } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Apple, BarChart3, CalendarDays, Coffee, Loader2, Moon, Sun, Utensils } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Food, MealKey, MealLog, UserProfile } from './types';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { calcMetrics } from './utils/health';
 import { dayTotals, emptyMealLog, sumTotals, todayKey } from './utils/nutrition';
+import { fromServerLog, fromServerProfile, isValidProfile, toServerProfile } from './utils/serverMapping';
+import { UNAUTHORIZED_EVENT, api, clearSession, getStoredUser, saveSession } from './services/api';
+import type { AuthUser } from './services/api';
 import Header from './components/Header';
 import ProfileForm from './components/ProfileForm';
 import MetricsCard from './components/MetricsCard';
@@ -12,6 +15,8 @@ import WaterTracker from './components/WaterTracker';
 import MacroCharts from './components/MacroCharts';
 import MealSection from './components/MealSection';
 import FoodSearchModal from './components/FoodSearchModal';
+import AuthModal from './components/AuthModal';
+import ProgressView from './components/ProgressView';
 
 const DEFAULT_PROFILE: UserProfile = {
   age: 28,
@@ -32,7 +37,7 @@ interface DayState {
   waterMl: number;
 }
 
-const freshDay = (): DayState => ({ date: todayKey(), meals: emptyMealLog(), waterMl: 0 });
+const freshDay = (date = todayKey()): DayState => ({ date, meals: emptyMealLog(), waterMl: 0 });
 
 const MEAL_SLOTS: { key: MealKey; label: string; icon: LucideIcon }[] = [
   { key: 'breakfast', label: 'Breakfast', icon: Coffee },
@@ -41,16 +46,39 @@ const MEAL_SLOTS: { key: MealKey; label: string; icon: LucideIcon }[] = [
   { key: 'snacks', label: 'Snacks', icon: Apple },
 ];
 
+type Tab = 'tracker' | 'progress';
+
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong');
+
 export default function App() {
   const [isDark, setIsDark] = useLocalStorage<boolean>('mt_dark', true);
-  const [profile, setProfile] = useLocalStorage<UserProfile>('mt_profile', DEFAULT_PROFILE);
-  const [day, setDay] = useLocalStorage<DayState>('mt_day', freshDay());
   const [modalMeal, setModalMeal] = useState<MealKey | null>(null);
+  const [tab, setTab] = useState<Tab>('tracker');
 
-  // Start a clean log automatically when the date changes.
-  useEffect(() => {
-    if (day.date !== todayKey()) setDay(freshDay());
-  }, [day.date, setDay]);
+  // Auth
+  const [user, setUser] = useState<AuthUser | null>(getStoredUser);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [syncError, setSyncError] = useState('');
+
+  // Guest data (localStorage) and account data (server) are kept separate.
+  const [guestProfile, setGuestProfile] = useLocalStorage<UserProfile>('mt_profile', DEFAULT_PROFILE);
+  const [guestDay, setGuestDay] = useLocalStorage<DayState>('mt_day', freshDay());
+  const [accountProfile, setAccountProfile] = useState<UserProfile>(DEFAULT_PROFILE);
+  const [profileReady, setProfileReady] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(todayKey());
+  const [serverDay, setServerDay] = useState<DayState>(() => freshDay());
+  const [dayLoading, setDayLoading] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
+
+  const profile = user ? accountProfile : guestProfile;
+  const setProfile = user ? setAccountProfile : setGuestProfile;
+  const day = user ? serverDay : guestDay;
+  const setDay = user ? setServerDay : setGuestDay;
+
+  const lastSyncedProfile = useRef('');
+  const pendingIds = useRef(new Map<string, Promise<string>>());
+  const qtyTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const waterTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const metrics = useMemo(() => calcMetrics(profile), [profile]);
   const totals = useMemo(() => dayTotals(day.meals), [day.meals]);
@@ -59,10 +87,109 @@ export default function App() {
     [day.meals],
   );
 
+  // Guest mode: start a clean log automatically when the date changes.
+  useEffect(() => {
+    if (!user && guestDay.date !== todayKey()) setGuestDay(freshDay());
+  }, [user, guestDay.date, setGuestDay]);
+
+  const logout = useCallback(() => {
+    clearSession();
+    setUser(null);
+    setTab('tracker');
+    setSelectedDate(todayKey());
+    setServerDay(freshDay());
+    setAccountProfile(DEFAULT_PROFILE);
+    setProfileReady(false);
+    setSyncError('');
+  }, []);
+
+  // Token rejected by the server (expired etc.)
+  useEffect(() => {
+    window.addEventListener(UNAUTHORIZED_EVENT, logout);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, logout);
+  }, [logout]);
+
+  const handleAuthenticated = (token: string, u: AuthUser) => {
+    saveSession(token, u);
+    setSelectedDate(todayKey());
+    setUser(u);
+    setAuthOpen(false);
+    setSyncError('');
+  };
+
+  // Load account profile on login (seed it from the guest profile if none saved yet).
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    setProfileReady(false);
+    api
+      .getProfile()
+      .then(({ profile: sp }) => {
+        if (cancelled) return;
+        const next = sp ? fromServerProfile(sp, guestProfile) : guestProfile;
+        lastSyncedProfile.current = JSON.stringify(next);
+        setAccountProfile(next);
+        setProfileReady(true);
+        if (!sp && isValidProfile(next)) {
+          api.saveProfile(toServerProfile(next, calcMetrics(next).targetCalories)).catch((e) => setSyncError(errMsg(e)));
+        }
+      })
+      .catch((e) => !cancelled && setSyncError(errMsg(e)));
+    return () => {
+      cancelled = true;
+    };
+    // guestProfile is only a seed at login time
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
+  // Debounced profile save.
+  useEffect(() => {
+    if (!user || !profileReady) return;
+    const key = JSON.stringify(accountProfile);
+    if (key === lastSyncedProfile.current || !isValidProfile(accountProfile)) return;
+    const t = setTimeout(() => {
+      api
+        .saveProfile(toServerProfile(accountProfile, calcMetrics(accountProfile).targetCalories))
+        .then(() => {
+          lastSyncedProfile.current = key;
+        })
+        .catch((e) => setSyncError(errMsg(e)));
+    }, 800);
+    return () => clearTimeout(t);
+  }, [user, profileReady, accountProfile]);
+
+  // Load the selected day's log.
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    setDayLoading(true);
+    api
+      .getLog(selectedDate)
+      .then(({ log }) => {
+        if (cancelled) return;
+        pendingIds.current.clear();
+        setServerDay(fromServerLog(log));
+        setSyncError('');
+      })
+      .catch((e) => !cancelled && setSyncError(errMsg(e)))
+      .finally(() => !cancelled && setDayLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [user, selectedDate, reloadTick]);
+
+  const syncFailed = (e: unknown) => {
+    setSyncError(errMsg(e));
+    setReloadTick((n) => n + 1);
+  };
+
   const updateProfile = useCallback(
     (patch: Partial<UserProfile>) => setProfile((p) => ({ ...p, ...patch })),
     [setProfile],
   );
+
+  /** Resolve a temporary client id to the persisted meal id. */
+  const resolveId = (logId: string): Promise<string> => pendingIds.current.get(logId) ?? Promise.resolve(logId);
 
   const addFood = (food: Food) => {
     if (!modalMeal) return;
@@ -70,24 +197,105 @@ export default function App() {
     const logId = `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     setDay((d) => ({ ...d, meals: { ...d.meals, [slot]: [...d.meals[slot], { logId, food, servings: 1 }] } }));
     setModalMeal(null);
+
+    if (user) {
+      const date = selectedDate;
+      const saved = api
+        .addMeal(date, {
+          mealType: slot,
+          foodName: food.name,
+          calories: food.calories,
+          protein: food.protein,
+          carbs: food.carbs,
+          fat: food.fat,
+          quantity: 1,
+        })
+        .then(({ log }) => log.meals[log.meals.length - 1].id);
+      pendingIds.current.set(logId, saved);
+      saved
+        .then((realId) => {
+          pendingIds.current.delete(logId);
+          setServerDay((d) =>
+            d.date !== date
+              ? d
+              : {
+                  ...d,
+                  meals: { ...d.meals, [slot]: d.meals[slot].map((i) => (i.logId === logId ? { ...i, logId: realId } : i)) },
+                },
+          );
+        })
+        .catch(syncFailed);
+    }
   };
 
-  const setServings = (slot: MealKey, logId: string, servings: number) =>
+  const setServings = (slot: MealKey, logId: string, servings: number) => {
+    const value = Math.max(0.05, servings);
     setDay((d) => ({
       ...d,
-      meals: {
-        ...d.meals,
-        [slot]: d.meals[slot].map((i) => (i.logId === logId ? { ...i, servings: Math.max(0.05, servings) } : i)),
-      },
+      meals: { ...d.meals, [slot]: d.meals[slot].map((i) => (i.logId === logId ? { ...i, servings: value } : i)) },
     }));
+    if (user) {
+      const timers = qtyTimers.current;
+      clearTimeout(timers.get(logId));
+      timers.set(
+        logId,
+        setTimeout(() => {
+          timers.delete(logId);
+          resolveId(logId)
+            .then((id) => api.setMealQuantity(id, value))
+            .catch(syncFailed);
+        }, 500),
+      );
+    }
+  };
 
-  const removeFood = (slot: MealKey, logId: string) =>
+  const removeFood = (slot: MealKey, logId: string) => {
     setDay((d) => ({ ...d, meals: { ...d.meals, [slot]: d.meals[slot].filter((i) => i.logId !== logId) } }));
+    if (user) {
+      clearTimeout(qtyTimers.current.get(logId));
+      qtyTimers.current.delete(logId);
+      resolveId(logId)
+        .then((id) => api.deleteMeal(id))
+        .catch(syncFailed);
+    }
+  };
 
-  const addWater = (ml: number) => setDay((d) => ({ ...d, waterMl: Math.max(0, d.waterMl + ml) }));
+  const setWater = (ml: number) => {
+    const next = Math.max(0, ml);
+    setDay((d) => ({ ...d, waterMl: next }));
+    if (user) {
+      const date = selectedDate;
+      if (waterTimer.current) clearTimeout(waterTimer.current);
+      waterTimer.current = setTimeout(() => {
+        api.setWater(date, next).catch(syncFailed);
+      }, 500);
+    }
+  };
+
+  const clearDay = () => {
+    if (!user) {
+      setGuestDay(freshDay());
+      return;
+    }
+    if (!window.confirm(`Clear all meals and water for ${selectedDate}?`)) return;
+    const ids = MEAL_SLOTS.flatMap((s) => day.meals[s.key].map((i) => i.logId));
+    setServerDay(freshDay(selectedDate));
+    Promise.all([
+      ...ids.map((id) => resolveId(id).then((real) => api.deleteMeal(real))),
+      api.setWater(selectedDate, 0),
+    ]).catch(syncFailed);
+  };
 
   const modalLabel = MEAL_SLOTS.find((s) => s.key === modalMeal)?.label ?? '';
   const closeModal = useCallback(() => setModalMeal(null), []);
+  const openAuth = useCallback(() => setAuthOpen(true), []);
+
+  const tabCls = (t: Tab) =>
+    `flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+      tab === t
+        ? 'bg-indigo-600 text-white shadow'
+        : 'text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800'
+    }`;
 
   return (
     <div className={isDark ? 'dark' : ''}>
@@ -95,53 +303,112 @@ export default function App() {
         <Header
           isDark={isDark}
           onToggleTheme={() => setIsDark((v) => !v)}
-          onResetDay={() => setDay(freshDay())}
+          onResetDay={clearDay}
+          user={user}
+          onLoginClick={openAuth}
+          onLogout={logout}
         />
 
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Profile + metrics */}
-            <div className="space-y-6 lg:col-span-4">
-              <ProfileForm profile={profile} onChange={updateProfile} />
-              <MetricsCard metrics={metrics} />
-              <WaterTracker
-                waterMl={day.waterMl}
-                targetMl={metrics.waterTargetMl}
-                onAdd={addWater}
-                onReset={() => setDay((d) => ({ ...d, waterMl: 0 }))}
-              />
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex gap-1 rounded-2xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+              <button className={tabCls('tracker')} onClick={() => setTab('tracker')}>
+                <Utensils className="h-4 w-4" /> Tracker
+              </button>
+              <button className={tabCls('progress')} onClick={() => setTab('progress')}>
+                <BarChart3 className="h-4 w-4" /> Progress
+              </button>
             </div>
 
-            {/* Tracking */}
-            <div className="space-y-6 lg:col-span-8">
-              <MacroCharts
-                totals={totals}
-                targetCalories={metrics.targetCalories}
-                targets={metrics.macros}
-                mealCalories={mealCalories}
-                isDark={isDark}
-              />
-              <section className="space-y-4">
-                <h2 className="flex items-center gap-2 border-b border-slate-200 pb-2 text-lg font-bold dark:border-slate-800">
-                  <Utensils className="h-5 w-5 text-indigo-500" /> Meal Log
-                </h2>
-                {MEAL_SLOTS.map((s) => (
-                  <MealSection
-                    key={s.key}
-                    label={s.label}
-                    icon={s.icon}
-                    items={day.meals[s.key]}
-                    onAdd={() => setModalMeal(s.key)}
-                    onSetServings={(id, v) => setServings(s.key, id, v)}
-                    onRemove={(id) => removeFood(s.key, id)}
+            {user && tab === 'tracker' && (
+              <div className="flex items-center gap-2">
+                {dayLoading && <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />}
+                <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold dark:border-slate-800 dark:bg-slate-900">
+                  <CalendarDays className="h-4 w-4 text-indigo-500" />
+                  <input
+                    type="date"
+                    value={selectedDate}
+                    max={todayKey()}
+                    onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
+                    className="bg-transparent text-sm font-semibold focus:outline-none dark:[color-scheme:dark]"
                   />
-                ))}
-              </section>
-            </div>
+                </label>
+                {selectedDate !== todayKey() && (
+                  <button
+                    onClick={() => setSelectedDate(todayKey())}
+                    className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                  >
+                    Today
+                  </button>
+                )}
+              </div>
+            )}
           </div>
+
+          {syncError && (
+            <div className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
+              <span>{syncError}</span>
+              <button onClick={() => setSyncError('')} className="text-xs underline">
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {tab === 'progress' ? (
+            <ProgressView
+              loggedIn={!!user}
+              isDark={isDark}
+              targetCalories={metrics.targetCalories}
+              macroTargets={metrics.macros}
+              onLoginClick={openAuth}
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              {/* Profile + metrics */}
+              <div className="space-y-6 lg:col-span-4">
+                <ProfileForm profile={profile} onChange={updateProfile} />
+                <MetricsCard metrics={metrics} />
+                <WaterTracker
+                  waterMl={day.waterMl}
+                  targetMl={metrics.waterTargetMl}
+                  onAdd={(ml) => setWater(day.waterMl + ml)}
+                  onReset={() => setWater(0)}
+                />
+              </div>
+
+              {/* Tracking */}
+              <div className={`space-y-6 transition-opacity lg:col-span-8 ${dayLoading ? 'opacity-60' : ''}`}>
+                <MacroCharts
+                  totals={totals}
+                  targetCalories={metrics.targetCalories}
+                  targets={metrics.macros}
+                  mealCalories={mealCalories}
+                  isDark={isDark}
+                />
+                <section className="space-y-4">
+                  <h2 className="flex items-center gap-2 border-b border-slate-200 pb-2 text-lg font-bold dark:border-slate-800">
+                    <Utensils className="h-5 w-5 text-indigo-500" /> Meal Log
+                    {user && <span className="text-sm font-medium text-slate-400">({selectedDate})</span>}
+                  </h2>
+                  {MEAL_SLOTS.map((s) => (
+                    <MealSection
+                      key={s.key}
+                      label={s.label}
+                      icon={s.icon}
+                      items={day.meals[s.key]}
+                      onAdd={() => setModalMeal(s.key)}
+                      onSetServings={(id, v) => setServings(s.key, id, v)}
+                      onRemove={(id) => removeFood(s.key, id)}
+                    />
+                  ))}
+                </section>
+              </div>
+            </div>
+          )}
         </main>
 
         <FoodSearchModal open={modalMeal !== null} mealLabel={modalLabel} onClose={closeModal} onSelect={addFood} />
+        <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} onAuthenticated={handleAuthenticated} />
       </div>
     </div>
   );

@@ -1,0 +1,137 @@
+const TOKEN_KEY = 'mt_token';
+const USER_KEY = 'mt_user';
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface ServerProfile {
+  heightCm: number;
+  weightKg: number;
+  age: number;
+  gender: string;
+  activityLevel: string;
+  goal: string;
+  targetCalories: number;
+  /** Local YYYY-MM-DD used for the weight log entry (request only) */
+  date?: string;
+}
+
+export interface ServerMealItem {
+  id: string;
+  mealType: string;
+  foodName: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  quantity: number;
+}
+
+export interface ServerLog {
+  id: string | null;
+  date: string;
+  waterMl: number;
+  meals: ServerMealItem[];
+}
+
+export interface ProgressDay {
+  date: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  waterMl: number;
+}
+
+export interface ProgressData {
+  daily: ProgressDay[];
+  weights: { date: string; weightKg: number }[];
+}
+
+export const getToken = (): string | null => {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+};
+
+export const getStoredUser = (): AuthUser | null => {
+  try {
+    const raw = localStorage.getItem(USER_KEY);
+    return getToken() && raw ? (JSON.parse(raw) as AuthUser) : null;
+  } catch {
+    return null;
+  }
+};
+
+export const saveSession = (token: string, user: AuthUser) => {
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+};
+
+export const clearSession = () => {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+};
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** Fired when the server rejects the stored token, so the app can log out. */
+export const UNAUTHORIZED_EVENT = 'mt:unauthorized';
+
+async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let res: Response;
+  try {
+    res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch {
+    throw new ApiError(0, 'Network error. Please check your connection.');
+  }
+
+  let data: unknown = null;
+  try {
+    data = await res.json();
+  } catch {
+    /* empty or non-JSON body */
+  }
+  if (!res.ok) {
+    const msg = (data as { error?: string } | null)?.error ?? `Request failed (${res.status})`;
+    if (res.status === 401 && token) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    throw new ApiError(res.status, msg);
+  }
+  return data as T;
+}
+
+export const api = {
+  signup: (name: string, email: string, password: string) =>
+    request<{ token: string; user: AuthUser }>('/api/auth/signup', 'POST', { name, email, password }),
+  login: (email: string, password: string) =>
+    request<{ token: string; user: AuthUser }>('/api/auth/login', 'POST', { email, password }),
+
+  getProfile: () => request<{ profile: ServerProfile | null }>('/api/profile'),
+  saveProfile: (profile: ServerProfile) => request<{ profile: ServerProfile }>('/api/profile', 'PUT', profile),
+
+  getLog: (date: string) => request<{ log: ServerLog }>(`/api/logs?date=${encodeURIComponent(date)}`),
+  addMeal: (date: string, meal: Omit<ServerMealItem, 'id'>) =>
+    request<{ log: ServerLog }>('/api/logs', 'POST', { date, meal }),
+  setWater: (date: string, waterMl: number) => request<{ log: ServerLog }>('/api/logs', 'POST', { date, waterMl }),
+  setMealQuantity: (id: string, quantity: number) =>
+    request<{ success: boolean }>(`/api/logs?id=${encodeURIComponent(id)}`, 'PUT', { quantity }),
+  deleteMeal: (id: string) => request<{ success: boolean }>(`/api/logs?id=${encodeURIComponent(id)}`, 'DELETE'),
+
+  getProgress: () => request<ProgressData>('/api/progress'),
+};

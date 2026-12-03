@@ -1,0 +1,221 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Activity, LogIn, Scale, PieChart as PieIcon } from 'lucide-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ComposedChart,
+  Legend,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { api } from '../services/api';
+import type { ProgressData } from '../services/api';
+import type { MacroTargets } from '../types';
+
+interface Props {
+  loggedIn: boolean;
+  isDark: boolean;
+  targetCalories: number;
+  macroTargets: MacroTargets;
+  onLoginClick: () => void;
+}
+
+const card = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900';
+const title =
+  'mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const shortDate = (s: string) => `${s.slice(8, 10)}/${s.slice(5, 7)}`;
+
+/** Last 30 calendar days ending today, oldest first. */
+const last30Keys = (): string[] =>
+  Array.from({ length: 30 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (29 - i));
+    return keyOf(d);
+  });
+
+export default function ProgressView({ loggedIn, isDark, targetCalories, macroTargets, onLoginClick }: Props) {
+  const [data, setData] = useState<ProgressData | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!loggedIn) return;
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+    api
+      .getProgress()
+      .then((d) => !cancelled && setData(d))
+      .catch((e) => !cancelled && setError(e instanceof Error ? e.message : 'Failed to load progress'))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [loggedIn]);
+
+  const tooltipStyle = {
+    backgroundColor: isDark ? '#1e293b' : '#ffffff',
+    border: `1px solid ${isDark ? '#334155' : '#e2e8f0'}`,
+    borderRadius: 8,
+    color: isDark ? '#f8fafc' : '#0f172a',
+  };
+  const tick = { fontSize: 11, fill: isDark ? '#94a3b8' : '#64748b' };
+  const grid = isDark ? '#1e293b' : '#e2e8f0';
+
+  const calorieData = useMemo(() => {
+    const byDate = new Map((data?.daily ?? []).map((d) => [d.date, d.calories]));
+    return last30Keys().map((date) => ({ date, label: shortDate(date), calories: byDate.get(date) ?? 0 }));
+  }, [data]);
+
+  const weightData = useMemo(
+    () => (data?.weights ?? []).map((w) => ({ date: w.date, label: shortDate(w.date), weight: w.weightKg })),
+    [data],
+  );
+
+  const macroAvg = useMemo(() => {
+    const logged = (data?.daily ?? []).filter((d) => d.calories > 0);
+    const avg = (rows: typeof logged, k: 'protein' | 'carbs' | 'fat') =>
+      rows.length ? Math.round(rows.reduce((s, r) => s + r[k], 0) / rows.length) : 0;
+    const weekStart = new Date();
+    weekStart.setDate(weekStart.getDate() - 6);
+    const week = logged.filter((d) => d.date >= keyOf(weekStart));
+    return {
+      loggedDays: logged.length,
+      rows: [
+        { name: 'Protein', week: avg(week, 'protein'), month: avg(logged, 'protein'), target: macroTargets.protein },
+        { name: 'Carbs', week: avg(week, 'carbs'), month: avg(logged, 'carbs'), target: macroTargets.carbs },
+        { name: 'Fat', week: avg(week, 'fat'), month: avg(logged, 'fat'), target: macroTargets.fat },
+      ],
+    };
+  }, [data, macroTargets]);
+
+  if (!loggedIn) {
+    return (
+      <div className={`${card} flex flex-col items-center gap-3 py-12 text-center`}>
+        <Activity className="h-8 w-8 text-indigo-500" />
+        <p className="text-sm font-semibold">Log in to track your progress over time.</p>
+        <p className="max-w-sm text-xs text-slate-500 dark:text-slate-400">
+          Progress charts use your saved daily logs and weight history, which are only stored for logged-in accounts.
+        </p>
+        <button
+          onClick={onLoginClick}
+          className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+        >
+          <LogIn className="h-4 w-4" /> Log In / Sign Up
+        </button>
+      </div>
+    );
+  }
+
+  if (loading && !data) {
+    return <div className={`${card} py-12 text-center text-sm text-slate-400`}>Loading progress...</div>;
+  }
+  if (error) {
+    return (
+      <div className={`${card} py-12 text-center text-sm font-semibold text-rose-500`}>{error}</div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className={card}>
+        <h3 className={title}>
+          <Activity className="h-4 w-4" /> Daily Calories vs Target (30 days)
+        </h3>
+        <div className="h-64">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={calorieData}>
+              <CartesianGrid stroke={grid} strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="label" tick={tick} axisLine={false} tickLine={false} interval={4} />
+              <YAxis tick={tick} axisLine={false} tickLine={false} width={40} />
+              <Tooltip
+                cursor={{ fill: isDark ? '#334155' : '#f1f5f9' }}
+                contentStyle={tooltipStyle}
+                formatter={(v) => `${v} kcal`}
+              />
+              <Bar dataKey="calories" name="Calories" fill="#6366f1" radius={[4, 4, 0, 0]} />
+              <ReferenceLine
+                y={targetCalories}
+                stroke="#f43f5e"
+                strokeDasharray="5 4"
+                label={{ value: `Target ${targetCalories}`, fill: '#f43f5e', fontSize: 11, position: 'insideTopRight' }}
+              />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className={card}>
+          <h3 className={title}>
+            <Scale className="h-4 w-4" /> Weight Trend
+          </h3>
+          {weightData.length > 0 ? (
+            <div className="h-60">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={weightData}>
+                  <CartesianGrid stroke={grid} strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="label" tick={tick} axisLine={false} tickLine={false} />
+                  <YAxis
+                    tick={tick}
+                    axisLine={false}
+                    tickLine={false}
+                    width={40}
+                    domain={['dataMin - 2', 'dataMax + 2']}
+                    tickFormatter={(v) => String(Math.round(Number(v)))}
+                  />
+                  <Tooltip contentStyle={tooltipStyle} formatter={(v) => `${v} kg`} />
+                  <Line type="monotone" dataKey="weight" name="Weight" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="flex h-60 items-center justify-center text-sm text-slate-400">
+              No weight entries yet. Update your profile weight to start tracking.
+            </div>
+          )}
+        </div>
+
+        <div className={card}>
+          <h3 className={title}>
+            <PieIcon className="h-4 w-4" /> Average Macros (grams/day)
+          </h3>
+          {macroAvg.loggedDays > 0 ? (
+            <div className="h-60">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={macroAvg.rows}>
+                  <CartesianGrid stroke={grid} strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="name" tick={tick} axisLine={false} tickLine={false} />
+                  <YAxis tick={tick} axisLine={false} tickLine={false} width={36} />
+                  <Tooltip
+                    cursor={{ fill: isDark ? '#334155' : '#f1f5f9' }}
+                    contentStyle={tooltipStyle}
+                    formatter={(v) => `${v} g`}
+                  />
+                  <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+                  <Bar dataKey="week" name="7-day avg" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="month" name="30-day avg" fill="#10b981" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="target" name="Target" fill={isDark ? '#475569' : '#cbd5e1'} radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="flex h-60 items-center justify-center text-sm text-slate-400">No meals logged yet.</div>
+          )}
+          <p className="mt-2 text-center text-[11px] text-slate-500 dark:text-slate-400">
+            Averages cover days with logged meals ({macroAvg.loggedDays} in the last 30 days).
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

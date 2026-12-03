@@ -1,0 +1,73 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id         String      @id @default(cuid())
+  name       String
+  email      String      @unique
+  password   String
+  createdAt  DateTime    @default(now())
+  profile    Profile?
+  dailyLogs  DailyLog[]
+  weightLogs WeightLog[]
+}
+
+model Profile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  heightCm       Float
+  weightKg       Float
+  age            Int
+  gender         String
+  activityLevel  String
+  goal           String
+  targetCalories Int
+  updatedAt      DateTime @updatedAt
+}
+
+model DailyLog {
+  id      String     @id @default(cuid())
+  userId  String
+  user    User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date    String
+  waterMl Int        @default(0)
+  meals   MealItem[]
+
+  @@unique([userId, date])
+}
+
+model MealItem {
+  id         String   @id @default(cuid())
+  dailyLogId String
+  dailyLog   DailyLog @relation(fields: [dailyLogId], references: [id], onDelete: Cascade)
+  mealType   String
+  foodName   String
+  calories   Float
+  protein    Float
+  carbs      Float
+  fat        Float
+  quantity   Float    @default(1)
+  createdAt  DateTime @default(now())
+}
+
+model WeightLog {
+  id       String @id @default(cuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date     String
+  weightKg Float
+
+  @@unique([userId, date])
+}

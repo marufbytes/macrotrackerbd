@@ -1,10 +1,10 @@
-import { User } from 'lucide-react';
 import type { Gender, Goal, UserProfile } from '../types';
 import { ACTIVITY_LEVELS, GOALS } from '../utils/health';
 import UnitInputs from './UnitInputs';
 
 interface Props {
   profile: UserProfile;
+  disabled?: boolean;
   onChange: (patch: Partial<UserProfile>) => void;
 }
 
@@ -12,12 +12,9 @@ const inputCls =
   'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold focus:border-indigo-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950';
 const labelCls = 'mb-1.5 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400';
 
-export default function ProfileForm({ profile, onChange }: Props) {
+export default function ProfileForm({ profile, disabled, onChange }: Props) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <h2 className="mb-4 flex items-center gap-2 text-base font-bold">
-        <User className="h-5 w-5 text-indigo-500" /> Your Profile
-      </h2>
+    <fieldset disabled={disabled} className="min-w-0 border-0 p-0 disabled:opacity-70">
       <div className="space-y-4">
         <UnitInputs profile={profile} onChange={onChange} />
 
@@ -89,7 +86,7 @@ export default function ProfileForm({ profile, onChange }: Props) {
           </div>
         </div>
       </div>
-    </section>
+    </fieldset>
   );
 }
 

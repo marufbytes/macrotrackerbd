@@ -15,6 +15,10 @@ export interface ServerProfile {
   activityLevel: string;
   goal: string;
   targetCalories: number;
+  customCalories?: number | null;
+  customProtein?: number | null;
+  customCarbs?: number | null;
+  customFat?: number | null;
   /** Local YYYY-MM-DD used for the weight log entry (request only) */
   date?: string;
 }

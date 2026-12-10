@@ -36,6 +36,10 @@ model Profile {
   activityLevel  String
   goal           String
   targetCalories Int
+  customCalories Int?
+  customProtein  Int?
+  customCarbs    Int?
+  customFat      Int?
   updatedAt      DateTime @updatedAt
 }
 

@@ -7,6 +7,14 @@ function str(value: unknown, field: string): string {
   return value.trim();
 }
 
+/** Optional custom target: empty means "use the calculated value". */
+function optionalTarget(value: unknown, field: string): number | null {
+  if (value === undefined || value === null || value === '') return null;
+  const n = Math.round(num(value, field));
+  if (n < 0 || n > 20000) throw new HttpError(400, `${field} is out of range`);
+  return n;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET' && req.method !== 'PUT') return methodNotAllowed(res, ['GET', 'PUT']);
   try {
@@ -26,6 +34,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       activityLevel: str(b.activityLevel, 'activityLevel'),
       goal: str(b.goal, 'goal'),
       targetCalories: Math.round(num(b.targetCalories, 'targetCalories')),
+      customCalories: optionalTarget(b.customCalories, 'customCalories'),
+      customProtein: optionalTarget(b.customProtein, 'customProtein'),
+      customCarbs: optionalTarget(b.customCarbs, 'customCarbs'),
+      customFat: optionalTarget(b.customFat, 'customFat'),
     };
     if (data.heightCm <= 0 || data.weightKg <= 0 || data.age <= 0 || data.targetCalories <= 0) {
       throw new HttpError(400, 'Numeric values must be positive');

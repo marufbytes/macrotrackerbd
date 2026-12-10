@@ -67,14 +67,19 @@ export const calcMetrics = (p: UserProfile): HealthMetrics => {
   const bmi = calcBMI(weightKg, heightCm);
   const bmr = calcBMR(p.gender, weightKg, heightCm, age);
   const tdee = calcTDEE(bmr, p.activityLevel);
-  const targetCalories = calcTargetCalories(tdee, p.goal, p.gender);
+  const targetCalories = p.customCalories || calcTargetCalories(tdee, p.goal, p.gender);
+  const autoMacros = calcMacros(targetCalories, weightKg, p.goal);
   return {
     bmi,
     bmiCategory: bmiCategory(bmi),
     bmr,
     tdee,
     targetCalories,
-    macros: calcMacros(targetCalories, weightKg, p.goal),
+    macros: {
+      protein: p.customProtein ?? autoMacros.protein,
+      carbs: p.customCarbs ?? autoMacros.carbs,
+      fat: p.customFat ?? autoMacros.fat,
+    },
     waterTargetMl: calcWaterTargetMl(weightKg),
   };
 };

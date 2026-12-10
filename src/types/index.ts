@@ -41,6 +41,11 @@ export interface UserProfile {
   heightFt: number;
   heightIn: number;
   weightValue: number;
+  /** Custom daily targets; null/undefined means use the calculated value */
+  customCalories?: number | null;
+  customProtein?: number | null;
+  customCarbs?: number | null;
+  customFat?: number | null;
 }
 
 export interface MacroTargets {

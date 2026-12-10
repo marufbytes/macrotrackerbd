@@ -18,6 +18,10 @@ export const toServerProfile = (p: UserProfile, targetCalories: number): ServerP
   activityLevel: String(p.activityLevel),
   goal: p.goal,
   targetCalories: Math.round(targetCalories),
+  customCalories: p.customCalories ?? null,
+  customProtein: p.customProtein ?? null,
+  customCarbs: p.customCarbs ?? null,
+  customFat: p.customFat ?? null,
   date: todayKey(),
 });
 
@@ -35,6 +39,10 @@ export const fromServerProfile = (sp: ServerProfile, base: UserProfile): UserPro
     heightFt: ft,
     heightIn: inches,
     weightValue: base.weightUnit === 'kg' ? round1(sp.weightKg) : round1(kgToLbs(sp.weightKg)),
+    customCalories: sp.customCalories ?? null,
+    customProtein: sp.customProtein ?? null,
+    customCarbs: sp.customCarbs ?? null,
+    customFat: sp.customFat ?? null,
   };
 };
 

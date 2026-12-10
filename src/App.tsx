@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Apple, BarChart3, BookOpen, CalendarDays, Coffee, Copy, Loader2, Moon, Sun, Utensils } from 'lucide-react';
+import { Apple, BarChart3, BookOpen, CalendarDays, Coffee, Copy, Loader2, Moon, Sun, User, Utensils } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Food, MealKey, MealLog, UserProfile } from './types';
 import { useLocalStorage } from './hooks/useLocalStorage';
@@ -9,7 +9,7 @@ import { fromServerLog, fromServerProfile, isValidProfile, toServerProfile } fro
 import { UNAUTHORIZED_EVENT, api, clearSession, getStoredUser, saveSession } from './services/api';
 import type { AuthUser } from './services/api';
 import Header from './components/Header';
-import ProfileForm from './components/ProfileForm';
+import ProfileModal from './components/ProfileModal';
 import MetricsCard from './components/MetricsCard';
 import WaterTracker from './components/WaterTracker';
 import MacroCharts from './components/MacroCharts';
@@ -81,6 +81,7 @@ export default function App() {
   const [reloadTick, setReloadTick] = useState(0);
   const [streak, setStreak] = useState(0);
   const [recipesOpen, setRecipesOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [copying, setCopying] = useState(false);
 
   const profile = user ? accountProfile : guestProfile;
@@ -377,12 +378,20 @@ export default function App() {
 
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex gap-1 rounded-2xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
-              <button className={tabCls('tracker')} onClick={() => setTab('tracker')}>
-                <Utensils className="h-4 w-4" /> Tracker
-              </button>
-              <button className={tabCls('progress')} onClick={() => setTab('progress')}>
-                <BarChart3 className="h-4 w-4" /> Progress
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex gap-1 rounded-2xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+                <button className={tabCls('tracker')} onClick={() => setTab('tracker')}>
+                  <Utensils className="h-4 w-4" /> Tracker
+                </button>
+                <button className={tabCls('progress')} onClick={() => setTab('progress')}>
+                  <BarChart3 className="h-4 w-4" /> Progress
+                </button>
+              </div>
+              <button
+                onClick={() => setProfileOpen(true)}
+                className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                <User className="h-4 w-4 text-indigo-500" /> Profile
               </button>
             </div>
 
@@ -456,8 +465,7 @@ export default function App() {
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* Profile + metrics */}
               <div className="space-y-6 lg:col-span-4">
-                <ProfileForm profile={profile} onChange={updateProfile} />
-                <MetricsCard metrics={metrics} />
+                <MetricsCard metrics={metrics} profile={profile} onChange={updateProfile} />
                 <WaterTracker
                   waterMl={day.waterMl}
                   targetMl={metrics.waterTargetMl}
@@ -504,6 +512,9 @@ export default function App() {
         </main>
 
         <FoodSearchModal open={modalMeal !== null} mealLabel={modalLabel} onClose={closeModal} onSelect={addFood} />
+        {profileOpen && (
+          <ProfileModal profile={profile} onSave={updateProfile} onClose={() => setProfileOpen(false)} />
+        )}
         <RecipesModal
           open={recipesOpen}
           date={selectedDate}

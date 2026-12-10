@@ -119,7 +119,16 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
   };
 
   const patch = (key: number, p: Partial<AiParsedItem>) =>
-    setItems((list) => list.map((i) => (i.key === key ? { ...i, ...p } : i)));
+    setItems((list) =>
+      list.map((i) => {
+        if (i.key !== key) return i;
+        const next = { ...i, ...p };
+        if ('protein' in p || 'carbs' in p || 'fat' in p) {
+          next.calories = Math.round(next.protein * 4 + next.carbs * 4 + next.fat * 9);
+        }
+        return next;
+      }),
+    );
 
   const numField = (value: string) => {
     const n = Number(value);
@@ -160,7 +169,7 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
     <section className={card}>
       {title}
       <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-        e.g. “2 cup bhaat, 1 piece rui mach, r dal” — or upload a photo of your plate.
+        e.g. &quot;2 cup bhaat, 1 piece rui mach, r dal&quot;, or upload a photo of your plate.
       </p>
 
       <div className="mt-3 flex gap-2">

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Apple, BarChart3, BookOpen, CalendarDays, Coffee, Copy, Loader2, Moon, Sun, User, Utensils } from 'lucide-react';
+import { Apple, BarChart3, BookOpen, CalendarDays, Coffee, Copy, Loader2, Moon, Sparkles, Sun, User, Utensils } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Food, MealKey, MealLog, UserProfile } from './types';
 import { useLocalStorage } from './hooks/useLocalStorage';
@@ -11,6 +11,7 @@ import type { AuthUser } from './services/api';
 import Header from './components/Header';
 import ProfileModal from './components/ProfileModal';
 import MetricsCard from './components/MetricsCard';
+import DailyTargetCard from './components/DailyTargetCard';
 import WaterTracker from './components/WaterTracker';
 import MacroCharts from './components/MacroCharts';
 import MealSection from './components/MealSection';
@@ -81,6 +82,7 @@ export default function App() {
   const [reloadTick, setReloadTick] = useState(0);
   const [streak, setStreak] = useState(0);
   const [recipesOpen, setRecipesOpen] = useState(false);
+  const [aiQuickLogOpen, setAiQuickLogOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [copying, setCopying] = useState(false);
 
@@ -404,6 +406,12 @@ export default function App() {
                   <BookOpen className="h-4 w-4 text-indigo-500" /> My Recipes
                 </button>
                 <button
+                  onClick={() => setAiQuickLogOpen(true)}
+                  className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white shadow-lg shadow-indigo-500/30 transition hover:bg-indigo-500 hover:shadow-indigo-500/50"
+                >
+                  <Sparkles className="h-4 w-4" /> AI Quick Log
+                </button>
+                <button
                   onClick={copyYesterday}
                   disabled={copying || dayLoading}
                   title="Copy all meals from the previous day to the selected date"
@@ -462,10 +470,17 @@ export default function App() {
               onLoginClick={openAuth}
             />
           ) : (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              {/* Profile + metrics */}
-              <div className="space-y-6 lg:col-span-4">
-                <MetricsCard metrics={metrics} profile={profile} onChange={updateProfile} />
+            <div className={`space-y-6 transition-opacity ${dayLoading ? 'opacity-60' : ''}`}>
+              <MacroCharts
+                totals={totals}
+                targetCalories={metrics.targetCalories}
+                targets={metrics.macros}
+                mealCalories={mealCalories}
+                isDark={isDark}
+              />
+              <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-3">
+                <MetricsCard metrics={metrics} />
+                <DailyTargetCard metrics={metrics} profile={profile} onChange={updateProfile} />
                 <WaterTracker
                   waterMl={day.waterMl}
                   targetMl={metrics.waterTargetMl}
@@ -473,27 +488,12 @@ export default function App() {
                   onReset={() => setWater(0)}
                 />
               </div>
-
-              {/* Tracking */}
-              <div className={`space-y-6 transition-opacity lg:col-span-8 ${dayLoading ? 'opacity-60' : ''}`}>
-                <MacroCharts
-                  totals={totals}
-                  targetCalories={metrics.targetCalories}
-                  targets={metrics.macros}
-                  mealCalories={mealCalories}
-                  isDark={isDark}
-                />
-                <AiQuickLog
-                  loggedIn={!!user}
-                  date={selectedDate}
-                  onLoginClick={openAuth}
-                  onLogged={() => setReloadTick((n) => n + 1)}
-                />
-                <section className="space-y-4">
+              <section className="space-y-4">
                   <h2 className="flex items-center gap-2 border-b border-slate-200 pb-2 text-lg font-bold dark:border-slate-800">
                     <Utensils className="h-5 w-5 text-indigo-500" /> Meal Log
                     {user && <span className="text-sm font-medium text-slate-400">({selectedDate})</span>}
                   </h2>
+                  <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
                   {MEAL_SLOTS.map((s) => (
                     <MealSection
                       key={s.key}
@@ -505,8 +505,8 @@ export default function App() {
                       onRemove={(id) => removeFood(s.key, id)}
                     />
                   ))}
-                </section>
-              </div>
+                  </div>
+              </section>
             </div>
           )}
         </main>
@@ -515,6 +515,12 @@ export default function App() {
         {profileOpen && (
           <ProfileModal profile={profile} onSave={updateProfile} onClose={() => setProfileOpen(false)} />
         )}
+        <AiQuickLog
+          open={aiQuickLogOpen}
+          date={selectedDate}
+          onClose={() => setAiQuickLogOpen(false)}
+          onLogged={() => setReloadTick((n) => n + 1)}
+        />
         <RecipesModal
           open={recipesOpen}
           date={selectedDate}

@@ -79,8 +79,10 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
 
   const calorieData = useMemo(() => {
     const byDate = new Map((data?.daily ?? []).map((d) => [d.date, d.calories]));
-    return last30Keys().map((date) => ({ date, label: shortDate(date), calories: byDate.get(date) ?? 0 }));
-  }, [data]);
+    return last30Keys().map((date) => ({ date, label: shortDate(date), calories: byDate.get(date) ?? 0, target: targetCalories }));
+  }, [data, targetCalories]);
+  const maxLoggedCalories = Math.max(0, ...calorieData.map((d) => d.calories));
+  const calorieDomainMax = Math.max(1, Math.ceil(Math.max(maxLoggedCalories, targetCalories) * 1.15));
 
   const weightData = useMemo(
     () => (data?.weights ?? []).map((w) => ({ date: w.date, label: shortDate(w.date), weight: w.weightKg })),
@@ -164,21 +166,36 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
             <ComposedChart data={calorieData}>
               <CartesianGrid stroke={grid} strokeDasharray="3 3" vertical={false} />
               <XAxis dataKey="label" tick={tick} axisLine={false} tickLine={false} interval={4} />
-              <YAxis tick={tick} axisLine={false} tickLine={false} width={40} />
+              <YAxis domain={[0, calorieDomainMax]} tick={tick} axisLine={false} tickLine={false} width={48} />
               <Tooltip
+                shared
                 cursor={{ fill: isDark ? '#334155' : '#f1f5f9' }}
                 contentStyle={tooltipStyle}
-                formatter={(v) => `${v} kcal`}
+                content={({ active, payload, label }) => {
+                  if (!active || !payload?.length) return null;
+                  const consumed = Number(payload[0]?.value ?? 0);
+                  return (
+                    <div className="rounded-lg border px-3 py-2 text-xs shadow-lg" style={tooltipStyle}>
+                      <p className="mb-1 font-semibold">{label}</p>
+                      <p className="text-indigo-500">Consumed: {consumed} kcal</p>
+                      <p className="text-rose-500">Target: {targetCalories} kcal</p>
+                    </div>
+                  );
+                }}
               />
-              <Bar dataKey="calories" name="Calories" fill="#6366f1" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="calories" name="Consumed" fill="#6366f1" radius={[4, 4, 0, 0]} />
               <ReferenceLine
                 y={targetCalories}
                 stroke="#f43f5e"
                 strokeDasharray="5 4"
-                label={{ value: `Target ${targetCalories}`, fill: '#f43f5e', fontSize: 11, position: 'insideTopRight' }}
+                label={{ value: `Target ${targetCalories} kcal`, fill: '#f43f5e', fontSize: 11, position: 'insideTopRight' }}
               />
             </ComposedChart>
           </ResponsiveContainer>
+        </div>
+        <div className="mt-2 flex justify-center gap-5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+          <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-indigo-500" /> Consumed</span>
+          <span className="flex items-center gap-2"><span className="w-6 border-t-2 border-dashed border-rose-500" /> Target</span>
         </div>
       </div>
 

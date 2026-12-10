@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Check, Loader2, Plus, Search, Trash2, X } from 'lucide-react';
+import { BookOpen, Check, Loader2, Plus, Search, Sparkles, Trash2, X } from 'lucide-react';
 import { api } from '../services/api';
 import type { Recipe, RecipeIngredient } from '../services/api';
 import { allFoods } from '../data/foods';
@@ -39,6 +39,8 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
   const [ingredients, setIngredients] = useState<RecipeIngredient[]>([]);
   const [query, setQuery] = useState('');
   const [saving, setSaving] = useState(false);
+  const [aiDescription, setAiDescription] = useState('');
+  const [calculating, setCalculating] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -80,6 +82,11 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
     return { calories: sum('calories') / n, protein: sum('protein') / n, carbs: sum('carbs') / n, fat: sum('fat') / n };
   }, [ingredients, servings]);
 
+  const batchTotals = useMemo(() => {
+    const sum = (k: 'calories' | 'protein' | 'carbs' | 'fat') => ingredients.reduce((s, i) => s + i[k] * i.quantity, 0);
+    return { calories: sum('calories'), protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat') };
+  }, [ingredients]);
+
   if (!open) return null;
 
   const addIngredient = (f: Food) => {
@@ -98,12 +105,39 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
     setQuery('');
   };
 
+  const calculateWithAi = async () => {
+    if (!aiDescription.trim()) return;
+    setCalculating(true);
+    setError('');
+    try {
+      const { items } = await api.parseMeal({ text: aiDescription.trim() });
+      if (items.length === 0) {
+        setError('No ingredients found. Try listing the ingredients and amounts more clearly.');
+        return;
+      }
+      setIngredients(items.map((item) => ({
+        name: item.foodName,
+        servingSize: item.foodName.match(/\(([^)]+)\)/)?.[1] ?? '1 serving',
+        quantity: item.quantity,
+        calories: item.calories,
+        protein: item.protein,
+        carbs: item.carbs,
+        fat: item.fat,
+      })));
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setCalculating(false);
+    }
+  };
+
   const resetBuilder = () => {
     setBuilding(false);
     setName('');
     setServings('1');
     setIngredients([]);
     setQuery('');
+    setAiDescription('');
   };
 
   const save = async () => {
@@ -218,6 +252,29 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
                 </label>
               </div>
 
+              <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-500/30 dark:bg-indigo-500/5">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300" htmlFor="recipe-ai-input">
+                  Describe ingredients in Bangla, Banglish, or English
+                </label>
+                <textarea
+                  id="recipe-ai-input"
+                  value={aiDescription}
+                  onChange={(e) => setAiDescription(e.target.value)}
+                  maxLength={1000}
+                  rows={2}
+                  placeholder="1 ta alu, 1 ta tomato, 2 ta peyaj, 1 ta dim vaji"
+                  className={`${field} w-full resize-y`}
+                />
+                <button
+                  onClick={calculateWithAi}
+                  disabled={calculating || !aiDescription.trim()}
+                  className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
+                >
+                  {calculating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                  Calculate with AI
+                </button>
+              </div>
+
               <div className="relative">
                 <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
                 <input
@@ -279,9 +336,10 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
                 </ul>
               )}
 
-              <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-                Per serving: {Math.round(totals.calories)} kcal · P {r1(totals.protein)}g · C {r1(totals.carbs)}g · F {r1(totals.fat)}g
-              </p>
+              <div className="space-y-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                <p>Whole recipe: {Math.round(batchTotals.calories)} kcal · P {r1(batchTotals.protein)}g · C {r1(batchTotals.carbs)}g · F {r1(batchTotals.fat)}g</p>
+                <p>Per serving: {Math.round(totals.calories)} kcal · P {r1(totals.protein)}g · C {r1(totals.carbs)}g · F {r1(totals.fat)}g</p>
+              </div>
 
               <div className="flex justify-end gap-2">
                 <button

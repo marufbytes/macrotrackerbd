@@ -109,7 +109,11 @@ export default function MealSection({ label, icon: Icon, items, onAdd, onSetServ
           {items.length > 0 && (
             <button
               onClick={() => setOpen((o) => !o)}
-              className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              className={`rounded-lg border px-3 py-2 text-xs font-bold shadow-sm transition ${
+                open
+                  ? 'border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-500'
+                  : 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20'
+              }`}
             >
               {open ? 'Hide' : `View (${items.length})`}
             </button>

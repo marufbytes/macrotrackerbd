@@ -1,12 +1,12 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Camera, Check, Loader2, Sparkles, Trash2, X } from 'lucide-react';
 import { api } from '../services/api';
 import type { AiParsedItem } from '../services/api';
 
 interface Props {
-  loggedIn: boolean;
+  open: boolean;
   date: string;
-  onLoginClick: () => void;
+  onClose: () => void;
   /** Called after items have been saved so the day can be reloaded. */
   onLogged: () => void;
 }
@@ -54,7 +54,7 @@ const inputCls =
 
 let keySeq = 0;
 
-export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: Props) {
+export default function AiQuickLog({ open, date, onClose, onLogged }: Props) {
   const [text, setText] = useState('');
   const [image, setImage] = useState<string | null>(null);
   const [items, setItems] = useState<DraftItem[]>([]);
@@ -63,30 +63,18 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const card =
-    'rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5';
-  const title = (
-    <h2 className="flex items-center gap-2 text-lg font-bold">
-      <Sparkles className="h-5 w-5 text-indigo-500" /> AI Quick Log
-    </h2>
-  );
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [open, onClose]);
 
-  if (!loggedIn) {
-    return (
-      <section className={card}>
-        {title}
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          Log in to type your meal in Bangla/Banglish or snap a photo of your plate and let AI do the rest.
-        </p>
-        <button
-          onClick={onLoginClick}
-          className="mt-3 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
-        >
-          Log in to use AI
-        </button>
-      </section>
-    );
-  }
+  if (!open) return null;
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -166,8 +154,12 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
   const total = items.reduce((s, i) => s + i.calories * i.quantity, 0);
 
   return (
-    <section className={card}>
-      {title}
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4" onClick={onClose}>
+      <section role="dialog" aria-modal="true" aria-label="AI Quick Log" onClick={(e) => e.stopPropagation()} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-2xl border border-slate-200 bg-white p-4 shadow-xl dark:border-slate-800 dark:bg-slate-900 sm:rounded-2xl sm:p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-lg font-bold"><Sparkles className="h-5 w-5 text-indigo-500" /> AI Quick Log</h2>
+        <button onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-5 w-5" /></button>
+      </div>
       <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
         e.g. &quot;2 cup bhaat, 1 piece rui mach, r dal&quot;, or upload a photo of your plate.
       </p>
@@ -304,6 +296,7 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
           </div>
         </div>
       )}
-    </section>
+      </section>
+    </div>
   );
 }

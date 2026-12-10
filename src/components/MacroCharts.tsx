@@ -47,7 +47,7 @@ export default function MacroCharts({ totals, targetCalories, targets, mealCalor
   ];
 
   return (
-    <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
       {/* Calorie progress */}
       <div className={card}>
         <h3 className={title}>
@@ -123,7 +123,7 @@ export default function MacroCharts({ totals, targetCalories, targets, mealCalor
       </div>
 
       {/* Calories by meal */}
-      <div className={`${card} md:col-span-2 xl:col-span-1`}>
+      <div className={card}>
         <h3 className={title}>
           <Activity className="h-4 w-4" /> Calories by Meal
         </h3>

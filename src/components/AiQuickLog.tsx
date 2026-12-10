@@ -20,7 +20,7 @@ const MEAL_OPTIONS = [
   { value: 'breakfast', label: 'Breakfast' },
   { value: 'lunch', label: 'Lunch' },
   { value: 'dinner', label: 'Dinner' },
-  { value: 'snacks', label: 'Snacks' },
+  { value: 'snacks', label: 'Snacks - Day' },
   { value: 'snacks_night', label: 'Snacks - Night' },
 ];
 
@@ -59,6 +59,7 @@ let keySeq = 0;
 
 export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: Props) {
   const [text, setText] = useState('');
+  const [defaultMeal, setDefaultMeal] = useState('auto');
   const [image, setImage] = useState<string | null>(null);
   const [items, setItems] = useState<DraftItem[]>([]);
   const [parsing, setParsing] = useState(false);
@@ -90,7 +91,23 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
         mimeType: image ? 'image/jpeg' : undefined,
       });
       if (parsed.length === 0) setError('No food items found. Try describing your meal differently.');
-      setItems(parsed.map((p) => ({ ...p, foodName: cleanFoodName(p.foodName), key: ++keySeq, baseAmount: p.amount / (p.size === 'small' ? 0.75 : p.size === 'large' ? 1.35 : 1) })));
+      setItems(parsed.map((p) => {
+        const quantity = p.isLiquid ? 1 : p.quantity;
+        const amount = p.isLiquid ? p.amount * p.quantity : p.amount;
+        return {
+          ...p,
+          mealType: defaultMeal === 'auto' ? p.mealType : defaultMeal,
+          foodName: cleanFoodName(p.foodName),
+          calories: p.isLiquid ? p.calories * p.quantity : p.calories,
+          protein: p.isLiquid ? p.protein * p.quantity : p.protein,
+          carbs: p.isLiquid ? p.carbs * p.quantity : p.carbs,
+          fat: p.isLiquid ? p.fat * p.quantity : p.fat,
+          quantity,
+          amount,
+          key: ++keySeq,
+          baseAmount: amount / (p.size === 'small' ? 0.75 : p.size === 'large' ? 1.35 : 1),
+        };
+      }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Gemini request failed');
     } finally {
@@ -177,6 +194,15 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
           placeholder="Aj lunch e ki khaiso?"
           className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800"
         />
+        <select
+          aria-label="Default meal"
+          value={defaultMeal}
+          onChange={(e) => setDefaultMeal(e.target.value)}
+          className="max-w-40 rounded-xl border border-slate-200 bg-white px-2 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+        >
+          <option value="auto">Auto (by Gemini)</option>
+          {MEAL_OPTIONS.map((meal) => <option key={meal.value} value={meal.value}>{meal.label}</option>)}
+        </select>
         <input
           ref={fileRef}
           type="file"
@@ -260,7 +286,6 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
                   </label>
                   {(
                     [
-                      ['quantity', 'Qty'],
                       ['calories', 'kcal'],
                       ['protein', 'Protein (g)'],
                       ['carbs', 'Carbs (g)'],
@@ -272,13 +297,16 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
                       <input
                         type="number"
                         min={0}
-                        step={field === 'quantity' ? 0.5 : 1}
+                        step={1}
                         value={i[field]}
                         onChange={(e) => patch(i.key, { [field]: numField(e.target.value) })}
                         className={inputCls}
                       />
                     </label>
                   ))}
+                  {!i.isLiquid && <label className="text-xs text-slate-500">Qty
+                    <input type="number" min={0.1} step={0.5} value={i.quantity} onChange={(e) => patch(i.key, { quantity: numField(e.target.value) })} className={inputCls} />
+                  </label>}
                   <label className="text-xs text-slate-500">{i.isLiquid ? 'Amount (ml)' : 'Weight (g)'}
                     <input type="number" min={1} step={5} value={i.amount} onChange={(e) => patch(i.key, { amount: numField(e.target.value) })} className={inputCls} />
                   </label>

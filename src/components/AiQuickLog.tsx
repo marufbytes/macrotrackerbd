@@ -52,6 +52,7 @@ async function compressImage(file: File): Promise<string> {
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800';
+const cleanFoodName = (name: string) => name.replace(/\s*\([^)]*\)\s*$/, '').trim();
 
 let keySeq = 0;
 
@@ -88,7 +89,7 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
         mimeType: image ? 'image/jpeg' : undefined,
       });
       if (parsed.length === 0) setError('No food items found. Try describing your meal differently.');
-      setItems(parsed.map((p) => ({ ...p, key: ++keySeq })));
+      setItems(parsed.map((p) => ({ ...p, foodName: cleanFoodName(p.foodName), key: ++keySeq })));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'AI request failed');
     } finally {
@@ -101,6 +102,7 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
       list.map((i) => {
         if (i.key !== key) return i;
         const next = { ...i, ...p };
+        if (typeof p.foodName === 'string') next.foodName = cleanFoodName(p.foodName);
         if ('protein' in p || 'carbs' in p || 'fat' in p) {
           next.calories = Math.round(next.protein * 4 + next.carbs * 4 + next.fat * 9);
         } else if ('calories' in p) {
@@ -148,7 +150,7 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
     }
   };
 
-  const total = items.reduce((s, i) => s + Math.round((i.protein * 4 + i.carbs * 4 + i.fat * 9) * i.quantity), 0);
+  const total = items.reduce((s, i) => s + Math.round(i.calories) * i.quantity, 0);
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -251,9 +253,9 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
                     [
                       ['quantity', 'Qty'],
                       ['calories', 'kcal'],
-                      ['protein', 'P (g)'],
-                      ['carbs', 'C (g)'],
-                      ['fat', 'F (g)'],
+                      ['protein', 'Protein (g)'],
+                      ['carbs', 'Carbs (g)'],
+                      ['fat', 'Fat (g)'],
                     ] as const
                   ).map(([field, label]) => (
                     <label key={field} className="text-xs text-slate-500">
@@ -270,7 +272,7 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
                   ))}
                 </div>
                 <p className="text-xs text-slate-400">
-                  Nutrition values are per unit; total {Math.round(i.calories * i.quantity)} kcal.
+                  Nutrition values are per unit; total {Math.round(i.calories) * i.quantity} kcal.
                 </p>
               </li>
             ))}

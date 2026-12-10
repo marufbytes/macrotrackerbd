@@ -117,7 +117,7 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
         return;
       }
       setIngredients(items.map((item) => ({
-        name: item.foodName,
+        name: item.foodName.replace(/\s*\([^)]*\)\s*$/, '').trim(),
         servingSize: item.foodName.match(/\(([^)]+)\)/)?.[1] ?? '1 serving',
         quantity: item.quantity,
         calories: item.calories,
@@ -338,8 +338,8 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
               )}
 
               <div className="space-y-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-                <p>Whole recipe: {Math.round(batchTotals.calories)} kcal · P {r1(batchTotals.protein)}g · C {r1(batchTotals.carbs)}g · F {r1(batchTotals.fat)}g</p>
-                <p>Per serving: {Math.round(totals.calories)} kcal · P {r1(totals.protein)}g · C {r1(totals.carbs)}g · F {r1(totals.fat)}g</p>
+                <p>Whole recipe: {Math.round(batchTotals.calories)} kcal · Protein {r1(batchTotals.protein)}g · Carbs {r1(batchTotals.carbs)}g · Fat {r1(batchTotals.fat)}g</p>
+                <p>Per serving: {Math.round(totals.calories)} kcal · Protein {r1(totals.protein)}g · Carbs {r1(totals.carbs)}g · Fat {r1(totals.fat)}g</p>
               </div>
 
               <div className="flex justify-end gap-2">
@@ -374,7 +374,7 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
                     <div className="min-w-0">
                       <h3 className="truncate text-sm font-bold">{r.name}</h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {Math.round(r.caloriesPerServing)} kcal · P {r.proteinPerServing}g · C {r.carbsPerServing}g · F {r.fatPerServing}g per
+                        {Math.round(r.caloriesPerServing)} kcal · Protein {r.proteinPerServing}g · Carbs {r.carbsPerServing}g · Fat {r.fatPerServing}g per
                         serving · makes {r.servings}
                       </p>
                       <p className="truncate text-[11px] text-slate-400">

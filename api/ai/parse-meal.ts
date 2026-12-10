@@ -15,7 +15,7 @@ The user describes what they ate in English, Bangla, or Banglish (Bangla written
 Identify every distinct food item and return a JSON array of items.
 
 For each item:
-- foodName: a clear English name with the portion unit in parentheses, e.g. "Bhaat / Steamed rice (1 cup)", "Rui mach curry (1 piece)", "Mosur dal (1 bowl)". Use common Bangladeshi names.
+- foodName: a clean English food name only, with no quantity, serving unit, or parenthetical text. Examples: "Steamed rice", "Rui mach curry", "Mosur dal". Use common Bangladeshi names.
 - mealType: one of breakfast, lunch, dinner, snacks, snacks_night. Choose snacks_night when the user says night snack; otherwise use any stated meal or infer from the food, defaulting to lunch.
 - calories, protein, carbs, fat: nutrition for ONE unit of the portion in foodName (kcal and grams), realistic for Bangladeshi home/restaurant portions (e.g. 1 cup cooked rice ~ 200 kcal, 1 medium piece rui curry ~ 150 kcal, 1 bowl dal ~ 120 kcal, 1 roti ~ 100 kcal, 1 egg ~ 78 kcal).
 - quantity: how many of that unit were eaten (e.g. "2 cup bhaat" -> quantity 2). Default 1. Use fractions when appropriate.
@@ -45,7 +45,7 @@ function sanitize(raw: unknown): ParsedItem[] {
   for (const it of raw.slice(0, 30)) {
     if (!it || typeof it !== 'object') continue;
     const o = it as Record<string, unknown>;
-    const name = typeof o.foodName === 'string' ? o.foodName.trim().slice(0, 120) : '';
+    const name = typeof o.foodName === 'string' ? o.foodName.trim().replace(/\s*\([^)]*\)\s*$/, '').slice(0, 120) : '';
     if (!name) continue;
     const mealType = (MEAL_TYPES as readonly string[]).includes(String(o.mealType))
       ? (o.mealType as ParsedItem['mealType'])

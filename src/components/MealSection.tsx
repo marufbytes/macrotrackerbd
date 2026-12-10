@@ -41,9 +41,9 @@ function ItemRow({
           <div className="text-sm font-semibold leading-snug">{item.food.name}</div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500 dark:text-slate-400">
             <span className="font-semibold text-slate-700 dark:text-slate-300">{Math.round(t.calories)} kcal</span>
-            <span>P {Math.round(t.protein)}g</span>
-            <span>C {Math.round(t.carbs)}g</span>
-            <span>F {Math.round(t.fat)}g</span>
+            <span>Protein {Math.round(t.protein)}g</span>
+            <span>Carbs {Math.round(t.carbs)}g</span>
+            <span>Fat {Math.round(t.fat)}g</span>
           </div>
         </div>
         <button
@@ -101,7 +101,7 @@ export default function MealSection({ label, icon: Icon, items, onAdd, onSetServ
           <div>
             <h3 className="font-bold">{label}</h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {Math.round(total.calories)} kcal - P {Math.round(total.protein)}g C {Math.round(total.carbs)}g F {Math.round(total.fat)}g
+              {Math.round(total.calories)} kcal · Protein {Math.round(total.protein)}g · Carbs {Math.round(total.carbs)}g · Fat {Math.round(total.fat)}g
             </p>
           </div>
         </div>

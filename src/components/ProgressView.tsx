@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, LogIn, Scale, PieChart as PieIcon } from 'lucide-react';
+import { Activity, FileDown, Loader2, LogIn, Scale, PieChart as PieIcon } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -17,12 +17,16 @@ import {
 import { api } from '../services/api';
 import type { ProgressData } from '../services/api';
 import type { MacroTargets } from '../types';
+import AiInsights from './AiInsights';
+import { exportReportPdf } from '../utils/pdfReport';
+import type { ReportProfile } from '../utils/pdfReport';
 
 interface Props {
   loggedIn: boolean;
   isDark: boolean;
   targetCalories: number;
   macroTargets: MacroTargets;
+  report: ReportProfile;
   onLoginClick: () => void;
 }
 
@@ -42,7 +46,9 @@ const last30Keys = (): string[] =>
     return keyOf(d);
   });
 
-export default function ProgressView({ loggedIn, isDark, targetCalories, macroTargets, onLoginClick }: Props) {
+export default function ProgressView({ loggedIn, isDark, targetCalories, macroTargets, report, onLoginClick }: Props) {
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
   const [data, setData] = useState<ProgressData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -127,6 +133,28 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {exportError && <span className="text-xs font-semibold text-rose-500">{exportError}</span>}
+        <button
+          disabled={!data || exporting}
+          onClick={async () => {
+            if (!data) return;
+            setExporting(true);
+            setExportError('');
+            try {
+              await exportReportPdf(data, report);
+            } catch {
+              setExportError('Could not create the PDF. Please try again.');
+            } finally {
+              setExporting(false);
+            }
+          }}
+          className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+        >
+          {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4 text-indigo-500" />}
+          Export 30-Day PDF
+        </button>
+      </div>
       <div className={card}>
         <h3 className={title}>
           <Activity className="h-4 w-4" /> Daily Calories vs Target (30 days)
@@ -216,6 +244,8 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
           </p>
         </div>
       </div>
+
+      <AiInsights targetCalories={targetCalories} macroTargets={macroTargets} today={keyOf(new Date())} />
     </div>
   );
 }

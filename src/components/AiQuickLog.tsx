@@ -1,0 +1,300 @@
+import { useRef, useState } from 'react';
+import { Camera, Check, Loader2, Sparkles, Trash2, X } from 'lucide-react';
+import { api } from '../services/api';
+import type { AiParsedItem } from '../services/api';
+
+interface Props {
+  loggedIn: boolean;
+  date: string;
+  onLoginClick: () => void;
+  /** Called after items have been saved so the day can be reloaded. */
+  onLogged: () => void;
+}
+
+interface DraftItem extends AiParsedItem {
+  key: number;
+}
+
+const MEAL_OPTIONS = [
+  { value: 'breakfast', label: 'Breakfast' },
+  { value: 'lunch', label: 'Lunch' },
+  { value: 'dinner', label: 'Dinner' },
+  { value: 'snacks', label: 'Snacks' },
+];
+
+const MAX_WIDTH = 1024;
+
+/** Downscale an image file to max 1024px wide JPEG and return raw Base64 (no data: prefix). */
+async function compressImage(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Could not read that image'));
+      el.src = url;
+    });
+    const scale = Math.min(1, MAX_WIDTH / img.naturalWidth);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Image processing is not supported in this browser');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.8).split(',')[1];
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+const inputCls =
+  'w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800';
+
+let keySeq = 0;
+
+export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: Props) {
+  const [text, setText] = useState('');
+  const [image, setImage] = useState<string | null>(null);
+  const [items, setItems] = useState<DraftItem[]>([]);
+  const [parsing, setParsing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const card =
+    'rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5';
+  const title = (
+    <h2 className="flex items-center gap-2 text-lg font-bold">
+      <Sparkles className="h-5 w-5 text-indigo-500" /> AI Quick Log
+    </h2>
+  );
+
+  if (!loggedIn) {
+    return (
+      <section className={card}>
+        {title}
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          Log in to type your meal in Bangla/Banglish or snap a photo of your plate and let AI do the rest.
+        </p>
+        <button
+          onClick={onLoginClick}
+          className="mt-3 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
+        >
+          Log in to use AI
+        </button>
+      </section>
+    );
+  }
+
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    setError('');
+    try {
+      setImage(await compressImage(file));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not process image');
+    }
+    if (fileRef.current) fileRef.current.value = '';
+  };
+
+  const analyze = async () => {
+    if (!text.trim() && !image) return;
+    setError('');
+    setParsing(true);
+    try {
+      const { items: parsed } = await api.parseMeal({
+        text: text.trim() || undefined,
+        imageBase64: image ?? undefined,
+        mimeType: image ? 'image/jpeg' : undefined,
+      });
+      if (parsed.length === 0) setError('No food items found. Try describing your meal differently.');
+      setItems(parsed.map((p) => ({ ...p, key: ++keySeq })));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'AI request failed');
+    } finally {
+      setParsing(false);
+    }
+  };
+
+  const patch = (key: number, p: Partial<AiParsedItem>) =>
+    setItems((list) => list.map((i) => (i.key === key ? { ...i, ...p } : i)));
+
+  const numField = (value: string) => {
+    const n = Number(value);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  };
+
+  const logAll = async () => {
+    const valid = items.filter((i) => i.foodName.trim() && i.quantity > 0);
+    if (valid.length === 0) {
+      setError('Add a name and a quantity above 0 for each item.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    const failed: DraftItem[] = [];
+    for (const { key: _key, ...meal } of valid) {
+      try {
+        await api.addMeal(date, { ...meal, foodName: meal.foodName.trim() });
+      } catch (e) {
+        failed.push({ ...meal, key: ++keySeq });
+        setError(e instanceof Error ? e.message : 'Failed to save');
+      }
+    }
+    setSaving(false);
+    onLogged();
+    if (failed.length === 0) {
+      setItems([]);
+      setText('');
+      setImage(null);
+    } else {
+      setItems(failed);
+    }
+  };
+
+  const total = items.reduce((s, i) => s + i.calories * i.quantity, 0);
+
+  return (
+    <section className={card}>
+      {title}
+      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        e.g. “2 cup bhaat, 1 piece rui mach, r dal” — or upload a photo of your plate.
+      </p>
+
+      <div className="mt-3 flex gap-2">
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && !parsing && analyze()}
+          maxLength={1000}
+          placeholder="Aj lunch e ki khaiso?"
+          className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+        />
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => onFile(e.target.files?.[0])}
+        />
+        <button
+          onClick={() => fileRef.current?.click()}
+          title="Upload or take a photo"
+          aria-label="Upload or take a photo"
+          className="flex items-center justify-center rounded-xl border border-slate-200 bg-slate-100 px-3 text-slate-600 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+        >
+          <Camera className="h-5 w-5" />
+        </button>
+        <button
+          onClick={analyze}
+          disabled={parsing || (!text.trim() && !image)}
+          className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
+        >
+          {parsing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Analyze
+        </button>
+      </div>
+
+      {image && (
+        <div className="mt-3 flex items-center gap-3">
+          <img src={`data:image/jpeg;base64,${image}`} alt="Plate preview" className="h-16 w-16 rounded-lg object-cover" />
+          <button
+            onClick={() => setImage(null)}
+            className="flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-rose-500"
+          >
+            <X className="h-3.5 w-3.5" /> Remove photo
+          </button>
+        </div>
+      )}
+
+      {error && (
+        <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
+          {error}
+        </p>
+      )}
+
+      {items.length > 0 && (
+        <div className="mt-4 space-y-3">
+          <ul className="space-y-3">
+            {items.map((i) => (
+              <li
+                key={i.key}
+                className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/40"
+              >
+                <div className="flex gap-2">
+                  <input
+                    value={i.foodName}
+                    onChange={(e) => patch(i.key, { foodName: e.target.value })}
+                    className={`${inputCls} flex-1 font-semibold`}
+                    aria-label="Food name"
+                  />
+                  <button
+                    onClick={() => setItems((l) => l.filter((x) => x.key !== i.key))}
+                    className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/10"
+                    aria-label="Remove item"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                  <label className="col-span-3 text-xs text-slate-500 sm:col-span-2">
+                    Meal
+                    <select
+                      value={i.mealType}
+                      onChange={(e) => patch(i.key, { mealType: e.target.value })}
+                      className={inputCls}
+                    >
+                      {MEAL_OPTIONS.map((m) => (
+                        <option key={m.value} value={m.value}>
+                          {m.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {(
+                    [
+                      ['quantity', 'Qty'],
+                      ['calories', 'kcal'],
+                      ['protein', 'P (g)'],
+                      ['carbs', 'C (g)'],
+                      ['fat', 'F (g)'],
+                    ] as const
+                  ).map(([field, label]) => (
+                    <label key={field} className="text-xs text-slate-500">
+                      {label}
+                      <input
+                        type="number"
+                        min={0}
+                        step={field === 'quantity' ? 0.5 : 1}
+                        value={i[field]}
+                        onChange={(e) => patch(i.key, { [field]: numField(e.target.value) })}
+                        className={inputCls}
+                      />
+                    </label>
+                  ))}
+                </div>
+                <p className="text-xs text-slate-400">
+                  Nutrition values are per unit; total {Math.round(i.calories * i.quantity)} kcal.
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+              Total: {Math.round(total)} kcal
+            </span>
+            <button
+              onClick={logAll}
+              disabled={saving}
+              className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Log All
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

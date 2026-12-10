@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Apple, BarChart3, CalendarDays, Coffee, Loader2, Moon, Sun, Utensils } from 'lucide-react';
+import { Apple, BarChart3, BookOpen, CalendarDays, Coffee, Copy, Loader2, Moon, Sun, Utensils } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Food, MealKey, MealLog, UserProfile } from './types';
 import { useLocalStorage } from './hooks/useLocalStorage';
-import { calcMetrics } from './utils/health';
+import { calcMetrics, getHeightCm, getWeightKg } from './utils/health';
 import { dayTotals, emptyMealLog, sumTotals, todayKey } from './utils/nutrition';
 import { fromServerLog, fromServerProfile, isValidProfile, toServerProfile } from './utils/serverMapping';
 import { UNAUTHORIZED_EVENT, api, clearSession, getStoredUser, saveSession } from './services/api';
@@ -17,6 +17,8 @@ import MealSection from './components/MealSection';
 import FoodSearchModal from './components/FoodSearchModal';
 import AuthModal from './components/AuthModal';
 import ProgressView from './components/ProgressView';
+import AiQuickLog from './components/AiQuickLog';
+import RecipesModal from './components/RecipesModal';
 
 const DEFAULT_PROFILE: UserProfile = {
   age: 28,
@@ -50,6 +52,14 @@ type Tab = 'tracker' | 'progress';
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong');
 
+/** The calendar day before a YYYY-MM-DD key (local time, DST-safe). */
+const previousDay = (key: string): string => {
+  const [y, m, d] = key.split('-').map(Number);
+  const prev = new Date(y, m - 1, d - 1);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${prev.getFullYear()}-${p(prev.getMonth() + 1)}-${p(prev.getDate())}`;
+};
+
 export default function App() {
   const [isDark, setIsDark] = useLocalStorage<boolean>('mt_dark', true);
   const [modalMeal, setModalMeal] = useState<MealKey | null>(null);
@@ -69,6 +79,9 @@ export default function App() {
   const [serverDay, setServerDay] = useState<DayState>(() => freshDay());
   const [dayLoading, setDayLoading] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [recipesOpen, setRecipesOpen] = useState(false);
+  const [copying, setCopying] = useState(false);
 
   const profile = user ? accountProfile : guestProfile;
   const setProfile = user ? setAccountProfile : setGuestProfile;
@@ -178,6 +191,27 @@ export default function App() {
     };
   }, [user, selectedDate, reloadTick]);
 
+  const mealCount = MEAL_SLOTS.reduce((n, s) => n + day.meals[s.key].length, 0);
+
+  // Logging streak (debounced so it follows meals being added/removed once they are saved).
+  useEffect(() => {
+    if (!user) {
+      setStreak(0);
+      return;
+    }
+    let cancelled = false;
+    const t = setTimeout(() => {
+      api
+        .getStreak()
+        .then((r) => !cancelled && setStreak(r.streak))
+        .catch(() => undefined);
+    }, 1200);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [user, mealCount, reloadTick]);
+
   const syncFailed = (e: unknown) => {
     setSyncError(errMsg(e));
     setReloadTick((n) => n + 1);
@@ -286,6 +320,37 @@ export default function App() {
     ]).catch(syncFailed);
   };
 
+  const copyYesterday = async () => {
+    if (!user || copying) return;
+    const from = previousDay(selectedDate);
+    setCopying(true);
+    try {
+      const { log } = await api.getLog(from);
+      if (log.meals.length === 0) {
+        setSyncError(`Nothing was logged on ${from} to copy.`);
+        return;
+      }
+      if (mealCount > 0 && !window.confirm(`Add ${log.meals.length} meal(s) from ${from} to ${selectedDate}?`)) return;
+      for (const m of log.meals) {
+        await api.addMeal(selectedDate, {
+          mealType: m.mealType,
+          foodName: m.foodName,
+          calories: m.calories,
+          protein: m.protein,
+          carbs: m.carbs,
+          fat: m.fat,
+          quantity: m.quantity,
+        });
+      }
+      setSyncError('');
+    } catch (e) {
+      setSyncError(errMsg(e));
+    } finally {
+      setCopying(false);
+      setReloadTick((n) => n + 1);
+    }
+  };
+
   const modalLabel = MEAL_SLOTS.find((s) => s.key === modalMeal)?.label ?? '';
   const closeModal = useCallback(() => setModalMeal(null), []);
   const openAuth = useCallback(() => setAuthOpen(true), []);
@@ -307,6 +372,7 @@ export default function App() {
           user={user}
           onLoginClick={openAuth}
           onLogout={logout}
+          streak={streak}
         />
 
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
@@ -321,7 +387,21 @@ export default function App() {
             </div>
 
             {user && tab === 'tracker' && (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => setRecipesOpen(true)}
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  <BookOpen className="h-4 w-4 text-indigo-500" /> My Recipes
+                </button>
+                <button
+                  onClick={copyYesterday}
+                  disabled={copying || dayLoading}
+                  title="Copy all meals from the previous day to the selected date"
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  {copying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4 text-indigo-500" />} Copy Yesterday
+                </button>
                 {dayLoading && <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />}
                 <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold dark:border-slate-800 dark:bg-slate-900">
                   <CalendarDays className="h-4 w-4 text-indigo-500" />
@@ -360,6 +440,16 @@ export default function App() {
               isDark={isDark}
               targetCalories={metrics.targetCalories}
               macroTargets={metrics.macros}
+              report={{
+                name: user?.name ?? '',
+                age: profile.age,
+                gender: profile.gender,
+                heightCm: getHeightCm(profile),
+                weightKg: getWeightKg(profile),
+                goal: profile.goal,
+                targetCalories: metrics.targetCalories,
+                macroTargets: metrics.macros,
+              }}
               onLoginClick={openAuth}
             />
           ) : (
@@ -385,6 +475,12 @@ export default function App() {
                   mealCalories={mealCalories}
                   isDark={isDark}
                 />
+                <AiQuickLog
+                  loggedIn={!!user}
+                  date={selectedDate}
+                  onLoginClick={openAuth}
+                  onLogged={() => setReloadTick((n) => n + 1)}
+                />
                 <section className="space-y-4">
                   <h2 className="flex items-center gap-2 border-b border-slate-200 pb-2 text-lg font-bold dark:border-slate-800">
                     <Utensils className="h-5 w-5 text-indigo-500" /> Meal Log
@@ -408,6 +504,12 @@ export default function App() {
         </main>
 
         <FoodSearchModal open={modalMeal !== null} mealLabel={modalLabel} onClose={closeModal} onSelect={addFood} />
+        <RecipesModal
+          open={recipesOpen}
+          date={selectedDate}
+          onClose={() => setRecipesOpen(false)}
+          onLogged={() => setReloadTick((n) => n + 1)}
+        />
         <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} onAuthenticated={handleAuthenticated} />
       </div>
     </div>

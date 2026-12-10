@@ -1,11 +1,43 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { prisma } from './_lib/prisma.js';
-import { handleError, methodNotAllowed, requireUserId } from './_lib/auth.js';
+import { handleError, isDate, methodNotAllowed, requireUserId, todayString } from './_lib/auth.js';
+
+const addDays = (date: string, delta: number): string => {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+};
+
+/** Consecutive logged days ending today (or yesterday, so the streak survives until the day ends). */
+async function computeStreak(userId: string, today: string): Promise<number> {
+  const rows = await prisma.dailyLog.findMany({
+    where: { userId, date: { lte: today }, meals: { some: {} } },
+    select: { date: true },
+    orderBy: { date: 'desc' },
+    take: 1000,
+  });
+  const dates = new Set(rows.map((r) => r.date));
+  let cursor = dates.has(today) ? today : addDays(today, -1);
+  let streak = 0;
+  while (dates.has(cursor)) {
+    streak++;
+    cursor = addDays(cursor, -1);
+  }
+  return streak;
+}
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET') return methodNotAllowed(res, ['GET']);
   try {
     const userId = requireUserId(req);
+    const q = (v: unknown) => (Array.isArray(v) ? v[0] : v);
+    const todayParam = q(req.query.today);
+    const today = isDate(todayParam) ? todayParam : todayString();
+
+    // Lightweight mode used by the header badge
+    if (q(req.query.streakOnly)) {
+      return res.status(200).json({ streak: await computeStreak(userId, today) });
+    }
     const since = new Date();
     since.setUTCDate(since.getUTCDate() - 29);
     const sinceStr = since.toISOString().slice(0, 10);
@@ -44,7 +76,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       };
     });
 
-    return res.status(200).json({ daily, weights });
+    return res.status(200).json({ daily, weights, streak: await computeStreak(userId, today) });
   } catch (err) {
     return handleError(res, err);
   }

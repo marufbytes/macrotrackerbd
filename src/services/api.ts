@@ -49,6 +49,50 @@ export interface ProgressDay {
 export interface ProgressData {
   daily: ProgressDay[];
   weights: { date: string; weightKg: number }[];
+  streak: number;
+}
+
+export interface RecipeIngredient {
+  name: string;
+  servingSize: string;
+  quantity: number;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
+export interface Recipe {
+  id: string;
+  name: string;
+  servings: number;
+  ingredientsJson: RecipeIngredient[];
+  caloriesPerServing: number;
+  proteinPerServing: number;
+  carbsPerServing: number;
+  fatPerServing: number;
+}
+
+export interface AiParsedItem {
+  foodName: string;
+  mealType: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  quantity: number;
+}
+
+export interface MealSuggestion {
+  meals: { name: string; description: string; calories: number; protein: number; costBdt: number; ingredients: string[] }[];
+  bazarChecklist: { item: string; quantity: string; costBdt: number }[];
+  note: string;
+}
+
+export interface WeeklyCoach {
+  summary: string;
+  tips: { title: string; insight: string; action: string }[];
+  loggedDays: number;
 }
 
 export const getToken = (): string | null => {
@@ -116,6 +160,12 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
   return data as T;
 }
 
+const localToday = (): string => {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+
 export const api = {
   signup: (name: string, email: string, password: string) =>
     request<{ token: string; user: AuthUser }>('/api/auth/signup', 'POST', { name, email, password }),
@@ -133,5 +183,18 @@ export const api = {
     request<{ success: boolean }>(`/api/logs?id=${encodeURIComponent(id)}`, 'PUT', { quantity }),
   deleteMeal: (id: string) => request<{ success: boolean }>(`/api/logs?id=${encodeURIComponent(id)}`, 'DELETE'),
 
-  getProgress: () => request<ProgressData>('/api/progress'),
+  parseMeal: (payload: { text?: string; imageBase64?: string; mimeType?: string }) =>
+    request<{ items: AiParsedItem[] }>('/api/ai/parse-meal', 'POST', payload),
+
+  suggestMeal: (payload: { remainingCalories: number; remainingProtein: number; budgetBdt: number }) =>
+    request<MealSuggestion>('/api/ai/suggest-meal', 'POST', payload),
+  weeklyCoach: (today: string) => request<WeeklyCoach>(`/api/ai/weekly-coach?today=${encodeURIComponent(today)}`),
+
+  getProgress: () => request<ProgressData>(`/api/progress?today=${encodeURIComponent(localToday())}`),
+  getStreak: () => request<{ streak: number }>(`/api/progress?streakOnly=1&today=${encodeURIComponent(localToday())}`),
+
+  getRecipes: () => request<{ recipes: Recipe[] }>('/api/recipes'),
+  saveRecipe: (r: { name: string; servings: number; ingredients: RecipeIngredient[] }) =>
+    request<{ recipe: Recipe }>('/api/recipes', 'POST', r),
+  deleteRecipe: (id: string) => request<{ success: boolean }>(`/api/recipes?id=${encodeURIComponent(id)}`, 'DELETE'),
 };

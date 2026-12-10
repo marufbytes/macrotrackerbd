@@ -21,6 +21,8 @@ model User {
   profile    Profile?
   dailyLogs  DailyLog[]
   weightLogs WeightLog[]
+  aiUsage    AiUsage[]
+  recipes    Recipe[]
 }
 
 model Profile {
@@ -60,6 +62,32 @@ model MealItem {
   fat        Float
   quantity   Float    @default(1)
   createdAt  DateTime @default(now())
+}
+
+model AiUsage {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date   String
+  count  Int    @default(0)
+
+  @@unique([userId, date])
+}
+
+model Recipe {
+  id                 String   @id @default(cuid())
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name               String
+  servings           Float    @default(1)
+  ingredientsJson    Json
+  caloriesPerServing Float
+  proteinPerServing  Float
+  carbsPerServing    Float
+  fatPerServing      Float
+  createdAt          DateTime @default(now())
+
+  @@index([userId])
 }
 
 model WeightLog {

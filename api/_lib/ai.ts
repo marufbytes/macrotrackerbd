@@ -3,7 +3,7 @@ import type { Schema } from '@google/genai';
 import { prisma } from './prisma.js';
 import { HttpError } from './auth.js';
 
-export const AI_DAILY_LIMIT = 15;
+export const AI_DAILY_LIMIT = 100;
 export const AI_MODEL = 'gemini-3.5-flash-lite';
 
 /** Reserve one request from today's shared AI quota. Throws 429 when exhausted. */
@@ -42,20 +42,74 @@ export async function generateJson(opts: {
   schema: Schema;
   temperature?: number;
 }): Promise<unknown> {
-  const response = await getGemini().models.generateContent({
-    model: AI_MODEL,
-    contents: [{ role: 'user', parts: [{ text: opts.prompt }] }],
-    config: {
-      systemInstruction: opts.systemInstruction,
-      responseMimeType: 'application/json',
-      responseSchema: opts.schema,
-      temperature: opts.temperature ?? 0.4,
+  const providers = [
+    {
+      name: 'Gemini',
+      key: process.env.GEMINI_API_KEY,
+      run: async () => {
+        const response = await new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! }).models.generateContent({
+          model: AI_MODEL,
+          contents: [{ role: 'user', parts: [{ text: opts.prompt }] }],
+          config: { systemInstruction: opts.systemInstruction, responseMimeType: 'application/json', responseSchema: opts.schema, temperature: opts.temperature ?? 0.4 },
+        });
+        return response.text ?? '';
+      },
     },
+    {
+      name: 'Groq',
+      key: process.env.GROQ_API_KEY,
+      run: () => requestOpenAiCompatible('https://api.groq.com/openai/v1/chat/completions', process.env.GROQ_API_KEY!, 'llama-3.3-70b-versatile', opts),
+    },
+    {
+      name: 'OpenRouter',
+      key: process.env.OPENROUTER_API_KEY,
+      run: () => requestOpenAiCompatible('https://openrouter.ai/api/v1/chat/completions', process.env.OPENROUTER_API_KEY!, 'openrouter/free', opts),
+    },
+  ].filter((provider) => provider.key);
+
+  if (providers.length === 0) throw new Error('No Gemini, Groq, or OpenRouter API key is configured.');
+  for (const provider of providers) {
+    try {
+      return parseJson(await provider.run());
+    } catch (error) {
+      console.warn(`${provider.name} request failed; trying the next configured provider.`);
+    }
+  }
+  throw new HttpError(502, 'All configured AI providers failed. Please try again.');
+}
+
+async function requestOpenAiCompatible(url: string, apiKey: string, model: string, opts: {
+  systemInstruction: string; prompt: string; schema: Schema; temperature?: number;
+}): Promise<string> {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model,
+      temperature: opts.temperature ?? 0.4,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: `${opts.systemInstruction}\nReturn valid JSON matching this schema: ${JSON.stringify(opts.schema)}` },
+        { role: 'user', content: opts.prompt },
+      ],
+    }),
   });
+  if (!response.ok) throw new Error(`${model} returned ${response.status}`);
+  const body = (await response.json()) as { choices?: { message?: { content?: string } }[] };
+  const content = body.choices?.[0]?.message?.content;
+  if (!content) throw new Error(`${model} returned an empty response`);
+  return content;
+}
+
+function parseJson(text: string): unknown {
+  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
   try {
-    return JSON.parse(response.text ?? 'null');
+    return JSON.parse(cleaned);
   } catch {
-    throw new HttpError(502, 'Gemini returned an invalid response. Please try again.');
+    const start = Math.min(...[cleaned.indexOf('{'), cleaned.indexOf('[')].filter((i) => i >= 0));
+    const end = Math.max(cleaned.lastIndexOf('}'), cleaned.lastIndexOf(']'));
+    if (!Number.isFinite(start) || end < start) throw new Error('Invalid JSON response');
+    return JSON.parse(cleaned.slice(start, end + 1));
   }
 }
 

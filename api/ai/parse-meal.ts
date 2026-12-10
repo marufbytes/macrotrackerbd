@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { GoogleGenAI, Type } from '@google/genai';
-import { refundQuota, reserveQuota } from '../_lib/ai.js';
+import { Type } from '@google/genai';
+import { generateJson, getGemini, refundQuota, reserveQuota } from '../_lib/ai.js';
 import { HttpError, handleError, methodNotAllowed, requireUserId, todayString } from '../_lib/auth.js';
 
 export const config = { api: { bodyParser: { sizeLimit: '6mb' } } };
@@ -24,6 +24,21 @@ For each item:
 - size: small, medium, or large. Default to medium unless specified.
 "r" / "ar" / "and" means "and". If given a photo of a plate, estimate the visible portions.
 If nothing edible can be identified return an empty array. Output only JSON.`;
+
+const PARSED_SCHEMA = {
+  type: Type.ARRAY,
+  items: {
+    type: Type.OBJECT,
+    properties: {
+      foodName: { type: Type.STRING }, mealType: { type: Type.STRING, enum: [...MEAL_TYPES] },
+      calories: { type: Type.NUMBER }, protein: { type: Type.NUMBER }, carbs: { type: Type.NUMBER }, fat: { type: Type.NUMBER },
+      quantity: { type: Type.NUMBER }, isLiquid: { type: Type.BOOLEAN }, amount: { type: Type.NUMBER },
+      size: { type: Type.STRING, enum: ['small', 'medium', 'large'] },
+    },
+    required: ['foodName', 'mealType', 'calories', 'protein', 'carbs', 'fat', 'quantity', 'isLiquid', 'amount', 'size'],
+    propertyOrdering: ['foodName', 'mealType', 'calories', 'protein', 'carbs', 'fat', 'quantity', 'isLiquid', 'amount', 'size'],
+  },
+};
 
 interface ParsedItem {
   foodName: string;
@@ -90,55 +105,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     if (imageBase64.length > MAX_IMAGE_B64) throw new HttpError(413, 'Image is too large');
 
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) throw new Error('GEMINI_API_KEY is not set');
-
     const date = todayString();
     await reserveQuota(userId, date);
     reserved = { userId, date };
 
-    const parts: ({ text: string } | { inlineData: { mimeType: string; data: string } })[] = [];
-    if (imageBase64) parts.push({ inlineData: { mimeType, data: imageBase64 } });
-    parts.push({
-      text: text ? `Meal description: ${text}` : 'Identify the foods on this plate and estimate the portions.',
-    });
-
-    const ai = new GoogleGenAI({ apiKey });
-    const response = await ai.models.generateContent({
-      model: MODEL,
-      contents: [{ role: 'user', parts }],
-      config: {
-        systemInstruction: SYSTEM_PROMPT,
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              foodName: { type: Type.STRING },
-              mealType: { type: Type.STRING, enum: [...MEAL_TYPES] },
-              calories: { type: Type.NUMBER },
-              protein: { type: Type.NUMBER },
-              carbs: { type: Type.NUMBER },
-              fat: { type: Type.NUMBER },
-              quantity: { type: Type.NUMBER },
-              isLiquid: { type: Type.BOOLEAN },
-              amount: { type: Type.NUMBER },
-              size: { type: Type.STRING, enum: ['small', 'medium', 'large'] },
-            },
-            required: ['foodName', 'mealType', 'calories', 'protein', 'carbs', 'fat', 'quantity', 'isLiquid', 'amount', 'size'],
-            propertyOrdering: ['foodName', 'mealType', 'calories', 'protein', 'carbs', 'fat', 'quantity', 'isLiquid', 'amount', 'size'],
-          },
-        },
-        temperature: 0.2,
-      },
-    });
-
     let parsed: unknown;
-    try {
-      parsed = JSON.parse(response.text ?? '[]');
-    } catch {
-      throw new HttpError(502, 'Gemini returned an invalid response. Please try again.');
+    if (imageBase64) {
+      if (!process.env.GEMINI_API_KEY) throw new HttpError(503, 'Gemini is not configured for image analysis.');
+      try {
+        const response = await getGemini().models.generateContent({
+          model: MODEL,
+          contents: [{ role: 'user', parts: [{ inlineData: { mimeType, data: imageBase64 } }, { text: text ? `Meal description: ${text}` : 'Identify the foods on this plate and estimate the portions.' }] }],
+          config: { systemInstruction: SYSTEM_PROMPT, responseMimeType: 'application/json', responseSchema: PARSED_SCHEMA, temperature: 0.2 },
+        });
+        parsed = JSON.parse(response.text ?? '[]');
+      } catch {
+        throw new HttpError(502, 'Gemini image analysis failed. Please try again.');
+      }
+    } else {
+      parsed = await generateJson({ systemInstruction: SYSTEM_PROMPT, prompt: `Meal description: ${text}`, schema: PARSED_SCHEMA, temperature: 0.2 });
     }
     return res.status(200).json({ items: sanitize(parsed) });
   } catch (err) {

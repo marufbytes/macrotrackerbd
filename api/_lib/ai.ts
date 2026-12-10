@@ -55,7 +55,7 @@ export async function generateJson(opts: {
   try {
     return JSON.parse(response.text ?? 'null');
   } catch {
-    throw new HttpError(502, 'AI returned an invalid response. Please try again.');
+    throw new HttpError(502, 'Gemini returned an invalid response. Please try again.');
   }
 }
 

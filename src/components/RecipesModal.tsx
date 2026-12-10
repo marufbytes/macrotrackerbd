@@ -272,7 +272,7 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
                   className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
                 >
                   {calculating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                  Calculate with AI
+                  Calculate with Gemini
                 </button>
               </div>
 

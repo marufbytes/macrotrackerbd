@@ -178,7 +178,7 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
                     <div className="rounded-lg border px-3 py-2 text-xs shadow-lg" style={tooltipStyle}>
                       <p className="mb-1 font-semibold">{label}</p>
                       <p className="text-indigo-500">Consumed: {consumed} kcal</p>
-                      <p className="text-rose-500">Target: {targetCalories} kcal</p>
+                      <p style={{ color: '#38bdf8' }}>Target: {targetCalories} kcal</p>
                     </div>
                   );
                 }}
@@ -186,16 +186,51 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
               <Bar dataKey="calories" name="Consumed" fill="#6366f1" radius={[4, 4, 0, 0]} />
               <ReferenceLine
                 y={targetCalories}
-                stroke="#f43f5e"
+                stroke="#38bdf8"
                 strokeDasharray="5 4"
-                label={{ value: `Target ${targetCalories} kcal`, fill: '#f43f5e', fontSize: 11, position: 'insideTopRight' }}
+                label={{ value: `Target ${targetCalories} kcal`, fill: '#38bdf8', fontSize: 11, position: 'insideTopRight' }}
               />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
         <div className="mt-2 flex justify-center gap-5 text-xs font-semibold text-slate-600 dark:text-slate-300">
           <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-indigo-500" /> Consumed</span>
-          <span className="flex items-center gap-2"><span className="w-6 border-t-2 border-dashed border-rose-500" /> Target</span>
+          <span className="flex items-center gap-2"><span className="w-6 border-t-2 border-dashed" style={{ borderColor: '#38bdf8' }} /> Target</span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className={card}>
+          <h3 className={title}><Activity className="h-4 w-4" /> BMI Trend</h3>
+          {weightData.length > 1 ? (
+            <div className="h-60">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={weightData.map((w) => ({ ...w, bmi: w.weight / ((report.heightCm / 100) ** 2) }))}>
+                  <CartesianGrid stroke={grid} strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="label" tick={tick} axisLine={false} tickLine={false} />
+                  <YAxis tick={tick} axisLine={false} tickLine={false} width={40} domain={['dataMin - 2', 'dataMax + 2']} />
+                  <Tooltip contentStyle={tooltipStyle} labelFormatter={(_, payload) => payload?.[0]?.payload?.date ?? ''} formatter={(v) => [String(v), 'BMI']} />
+                  <Line type="monotone" dataKey="bmi" name="BMI" stroke="#6366f1" strokeWidth={2} dot={{ r: 3 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          ) : <div className="flex h-60 items-center justify-center text-sm text-slate-400">Add at least two weight entries to see your BMI trend.</div>}
+        </div>
+        <div className={card}>
+          <h3 className={title}><Activity className="h-4 w-4" /> BMR Trend</h3>
+          {weightData.length > 1 ? (
+            <div className="h-60">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={weightData.map((w) => ({ ...w, bmr: Math.round(10 * w.weight + 6.25 * report.heightCm - 5 * report.age + (report.gender === 'female' ? -161 : 5)) }))}>
+                  <CartesianGrid stroke={grid} strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="label" tick={tick} axisLine={false} tickLine={false} />
+                  <YAxis tick={tick} axisLine={false} tickLine={false} width={48} domain={['dataMin - 100', 'dataMax + 100']} />
+                  <Tooltip contentStyle={tooltipStyle} labelFormatter={(_, payload) => payload?.[0]?.payload?.date ?? ''} formatter={(v) => [`${v} kcal/day`, 'BMR']} />
+                  <Line type="monotone" dataKey="bmr" name="BMR" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          ) : <div className="flex h-60 items-center justify-center text-sm text-slate-400">Add at least two weight entries to see your BMR trend.</div>}
         </div>
       </div>
 

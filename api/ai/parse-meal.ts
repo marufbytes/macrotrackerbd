@@ -126,14 +126,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     try {
       parsed = JSON.parse(response.text ?? '[]');
     } catch {
-      throw new HttpError(502, 'AI returned an invalid response. Please try again.');
+      throw new HttpError(502, 'Gemini returned an invalid response. Please try again.');
     }
     return res.status(200).json({ items: sanitize(parsed) });
   } catch (err) {
     if (reserved) await refundQuota(reserved.userId, reserved.date);
     if (!(err instanceof HttpError)) {
       console.error(err);
-      return res.status(502).json({ error: 'AI service failed. Please try again.' });
+      return res.status(502).json({ error: 'Gemini service failed. Please try again.' });
     }
     return handleError(res, err);
   }

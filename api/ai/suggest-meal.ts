@@ -112,7 +112,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (reserved) await refundQuota(reserved.userId, reserved.date);
     if (!(err instanceof HttpError)) {
       console.error(err);
-      return res.status(502).json({ error: 'AI service failed. Please try again.' });
+      return res.status(502).json({ error: 'Gemini service failed. Please try again.' });
     }
     return handleError(res, err);
   }

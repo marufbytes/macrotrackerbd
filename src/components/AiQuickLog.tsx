@@ -91,7 +91,7 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
       if (parsed.length === 0) setError('No food items found. Try describing your meal differently.');
       setItems(parsed.map((p) => ({ ...p, foodName: cleanFoodName(p.foodName), key: ++keySeq })));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'AI request failed');
+      setError(e instanceof Error ? e.message : 'Gemini request failed');
     } finally {
       setParsing(false);
     }

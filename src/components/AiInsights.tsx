@@ -79,7 +79,7 @@ export default function AiInsights({ targetCalories, macroTargets, today }: Prop
       {/* Budget Meal Suggester */}
       <div className={card}>
         <h3 className={title}>
-          <ShoppingBasket className="h-4 w-4" /> Budget Meal Suggester
+          <ShoppingBasket className="h-4 w-4" /> Budget Meal Suggester with Gemini
         </h3>
         <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
           Meal ideas that fit your budget and today's remaining calories and protein.
@@ -164,10 +164,10 @@ export default function AiInsights({ targetCalories, macroTargets, today }: Prop
         )}
       </div>
 
-      {/* Weekly AI Coach */}
+      {/* Weekly Gemini Coach */}
       <div className={card}>
         <h3 className={title}>
-          <HeartPulse className="h-4 w-4" /> Weekly AI Coach
+          <HeartPulse className="h-4 w-4" /> Weekly Coach from Gemini
         </h3>
         <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
           Habit tips based on what you actually ate over the last 7 days.

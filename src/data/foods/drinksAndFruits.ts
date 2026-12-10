@@ -3,6 +3,20 @@ import type { Food } from '../../types';
 
 export const drinksAndFruits: Food[] = [
   // Drinks
+  food('df030', 'Coca-Cola (কোকা-কোলা)', 'Drinks', '1 glass (250ml)', 250, 105, 0, 26, 0),
+  food('df031', 'Pepsi (পেপসি)', 'Drinks', '1 glass (250ml)', 250, 105, 0, 27, 0),
+  food('df032', 'Sprite (স্প্রাইট)', 'Drinks', '1 glass (250ml)', 250, 100, 0, 25, 0),
+  food('df033', '7Up (সেভেন আপ)', 'Drinks', '1 glass (250ml)', 250, 100, 0, 25, 0),
+  food('df034', 'Mojo Cola (মোজো)', 'Drinks', '1 bottle (250ml)', 250, 110, 0, 28, 0),
+  food('df035', 'Speed Energy Drink (স্পিড)', 'Drinks', '1 can (250ml)', 250, 115, 0, 29, 0),
+  food('df036', 'Mountain Dew (মাউন্টেন ডিউ)', 'Drinks', '1 glass (250ml)', 250, 115, 0, 29, 0),
+  food('df037', 'Lal Cha (লাল চা)', 'Drinks', '1 cup (150ml)', 150, 2, 0, 0.3, 0),
+  food('df038', 'Black Coffee (ব্ল্যাক কফি)', 'Drinks', '1 cup (150ml)', 150, 3, 0.3, 0, 0),
+  food('df039', 'Cold Coffee (কোল্ড কফি)', 'Drinks', '1 glass (250ml)', 250, 160, 5, 25, 4),
+  food('df040', 'Orange Juice (কমলার জুস)', 'Drinks', '1 glass (250ml)', 250, 112, 2, 26, 0.5),
+  food('df041', 'Milk (দুধ)', 'Drinks', '1 glass (250ml)', 250, 150, 8, 12, 8),
+  food('df042', 'Lassi (লাচ্ছি)', 'Drinks', '1 glass (250ml)', 250, 180, 6, 28, 4),
+  food('df043', 'Sharbat (শরবত)', 'Drinks', '1 glass (250ml)', 250, 120, 0, 30, 0),
   food('df001', 'Dudh Cha with Sugar (চিনি দুধ চা)', 'Drinks', '1 cup (150ml)', 150, 75, 2.5, 11, 2.5),
   food('df002', 'Dudh Cha without Sugar (চিনি ছাড়া দুধ চা)', 'Drinks', '1 cup (150ml)', 150, 40, 2.5, 3.5, 2.5),
   food('df003', 'Rong Cha with Sugar (রং চা)', 'Drinks', '1 cup (150ml)', 150, 30, 0, 8, 0),

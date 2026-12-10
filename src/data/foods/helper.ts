@@ -24,6 +24,7 @@ export const food = (
   protein,
   carbs,
   fat,
+  ...(servingSize.toLowerCase().includes('ml') ? { unit: 'ml' as const } : { unit: 'g' as const }),
   source: 'local',
 });
 

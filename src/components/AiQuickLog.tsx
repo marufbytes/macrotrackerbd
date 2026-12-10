@@ -13,6 +13,7 @@ interface Props {
 
 interface DraftItem extends AiParsedItem {
   key: number;
+  baseAmount: number;
 }
 
 const MEAL_OPTIONS = [
@@ -89,7 +90,7 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
         mimeType: image ? 'image/jpeg' : undefined,
       });
       if (parsed.length === 0) setError('No food items found. Try describing your meal differently.');
-      setItems(parsed.map((p) => ({ ...p, foodName: cleanFoodName(p.foodName), key: ++keySeq })));
+      setItems(parsed.map((p) => ({ ...p, foodName: cleanFoodName(p.foodName), key: ++keySeq, baseAmount: p.amount / (p.size === 'small' ? 0.75 : p.size === 'large' ? 1.35 : 1) })));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Gemini request failed');
     } finally {
@@ -103,7 +104,14 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
         if (i.key !== key) return i;
         const next = { ...i, ...p };
         if (typeof p.foodName === 'string') next.foodName = cleanFoodName(p.foodName);
-        if ('protein' in p || 'carbs' in p || 'fat' in p) {
+        if ('amount' in p || 'size' in p) {
+          const amount = next.amount;
+          const ratio = i.amount > 0 ? amount / i.amount : 1;
+          next.calories = Math.round(i.calories * ratio);
+          next.protein = Math.round(i.protein * ratio * 10) / 10;
+          next.carbs = Math.round(i.carbs * ratio * 10) / 10;
+          next.fat = Math.round(i.fat * ratio * 10) / 10;
+        } else if ('protein' in p || 'carbs' in p || 'fat' in p) {
           next.calories = Math.round(next.protein * 4 + next.carbs * 4 + next.fat * 9);
         } else if ('calories' in p) {
           const oldCalories = i.protein * 4 + i.carbs * 4 + i.fat * 9;
@@ -133,7 +141,8 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
     const failed: DraftItem[] = [];
     for (const { key: _key, ...meal } of valid) {
       try {
-        await api.addMeal(date, { ...meal, foodName: meal.foodName.trim() });
+        const unit = meal.isLiquid ? 'ml' : 'g';
+        await api.addMeal(date, { ...meal, foodName: `${meal.foodName.trim()} [portion:${meal.amount}${unit}]` });
       } catch (e) {
         failed.push({ ...meal, key: ++keySeq });
         setError(e instanceof Error ? e.message : 'Failed to save');
@@ -270,6 +279,14 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
                       />
                     </label>
                   ))}
+                  <label className="text-xs text-slate-500">{i.isLiquid ? 'Amount (ml)' : 'Weight (g)'}
+                    <input type="number" min={1} step={5} value={i.amount} onChange={(e) => patch(i.key, { amount: numField(e.target.value) })} className={inputCls} />
+                  </label>
+                  {!i.isLiquid && <label className="text-xs text-slate-500">Size
+                    <select value={i.size} onChange={(e) => { const size = e.target.value as DraftItem['size']; const factor = size === 'small' ? 0.75 : size === 'large' ? 1.35 : 1; patch(i.key, { size, amount: Math.round((i.baseAmount * factor) / 5) * 5 }); }} className={inputCls}>
+                      {(['small', 'medium', 'large'] as const).map((size) => { const factor = size === 'small' ? 0.75 : size === 'large' ? 1.35 : 1; const grams = Math.round((i.baseAmount * factor) / 5) * 5; return <option key={size} value={size}>{size[0].toUpperCase() + size.slice(1)} ({grams}g)</option>; })}
+                    </select>
+                  </label>}
                 </div>
                 <p className="text-xs text-slate-400">
                   Nutrition values are per unit; total {Math.round(i.calories) * i.quantity} kcal.

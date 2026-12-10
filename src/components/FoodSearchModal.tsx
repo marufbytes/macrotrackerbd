@@ -19,7 +19,7 @@ function FoodRow({ food, onSelect }: { food: Food; onSelect: (f: Food) => void }
       <div className="min-w-0">
         <div className="text-sm font-semibold leading-snug">{food.name}</div>
         <div className="text-xs text-slate-500 dark:text-slate-400">
-          {food.servingSize} - {food.calories} kcal
+          {food.servingSize} · {food.calories} kcal
         </div>
         <div className="text-[11px] text-slate-400">
           Protein {food.protein}g · Carbs {food.carbs}g · Fat {food.fat}g

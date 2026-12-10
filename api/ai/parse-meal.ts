@@ -19,6 +19,9 @@ For each item:
 - mealType: one of breakfast, lunch, dinner, snacks, snacks_night. Choose snacks_night when the user says night snack; otherwise use any stated meal or infer from the food, defaulting to lunch.
 - calories, protein, carbs, fat: nutrition for ONE unit of the portion in foodName (kcal and grams), realistic for Bangladeshi home/restaurant portions (e.g. 1 cup cooked rice ~ 200 kcal, 1 medium piece rui curry ~ 150 kcal, 1 bowl dal ~ 120 kcal, 1 roti ~ 100 kcal, 1 egg ~ 78 kcal).
 - quantity: how many of that unit were eaten (e.g. "2 cup bhaat" -> quantity 2). Default 1. Use fractions when appropriate.
+- isLiquid: true for drinks including cha, coffee, juice, milk, lassi, borhani, sharbat, and dab; false for solid foods.
+- amount: amount for one quantity, in ml for liquids or grams for solids. Use the exact amount stated, otherwise use a typical serving (150 ml tea/coffee, 250 ml drinks, 150 g rice, 80 g fish/meat, 180 g burger).
+- size: small, medium, or large. Default to medium unless specified.
 "r" / "ar" / "and" means "and". If given a photo of a plate, estimate the visible portions.
 If nothing edible can be identified return an empty array. Output only JSON.`;
 
@@ -30,6 +33,9 @@ interface ParsedItem {
   carbs: number;
   fat: number;
   quantity: number;
+  isLiquid: boolean;
+  amount: number;
+  size: 'small' | 'medium' | 'large';
 }
 
 const clamp = (n: unknown, min: number, max: number): number => {
@@ -58,6 +64,9 @@ function sanitize(raw: unknown): ParsedItem[] {
       carbs: r1(clamp(o.carbs, 0, 1000)),
       fat: r1(clamp(o.fat, 0, 500)),
       quantity: r1(clamp(o.quantity ?? 1, 0.1, 50)) || 1,
+      isLiquid: o.isLiquid === true,
+      amount: Math.round(clamp(o.amount, 1, 10000)),
+      size: o.size === 'small' || o.size === 'large' ? o.size : 'medium',
     });
   }
   return items;
@@ -113,9 +122,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               carbs: { type: Type.NUMBER },
               fat: { type: Type.NUMBER },
               quantity: { type: Type.NUMBER },
+              isLiquid: { type: Type.BOOLEAN },
+              amount: { type: Type.NUMBER },
+              size: { type: Type.STRING, enum: ['small', 'medium', 'large'] },
             },
-            required: ['foodName', 'mealType', 'calories', 'protein', 'carbs', 'fat', 'quantity'],
-            propertyOrdering: ['foodName', 'mealType', 'calories', 'protein', 'carbs', 'fat', 'quantity'],
+            required: ['foodName', 'mealType', 'calories', 'protein', 'carbs', 'fat', 'quantity', 'isLiquid', 'amount', 'size'],
+            propertyOrdering: ['foodName', 'mealType', 'calories', 'protein', 'carbs', 'fat', 'quantity', 'isLiquid', 'amount', 'size'],
           },
         },
         temperature: 0.2,

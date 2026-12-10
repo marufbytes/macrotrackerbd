@@ -49,13 +49,18 @@ export const fromServerProfile = (sp: ServerProfile, base: UserProfile): UserPro
 };
 
 const toFood = (m: ServerMealItem): Food => {
-  const catalog = foodByName.get(m.foodName);
+  const portion = m.foodName.match(/ \[portion:(\d+)(ml|g)\]$/);
+  const name = m.foodName.replace(/ \[portion:\d+(?:ml|g)\]$/, '');
+  const catalog = foodByName.get(name);
+  const amount = portion ? Number(portion[1]) : catalog?.servingWeightGrams ?? 100;
+  const unit = portion?.[2] === 'ml' || catalog?.servingSize.toLowerCase().includes('ml') ? 'ml' : 'g';
   return {
     id: catalog?.id ?? `db_${m.id}`,
-    name: m.foodName,
+    name,
     category: catalog?.category ?? 'Logged',
-    servingSize: catalog?.servingSize ?? '1 serving',
-    servingWeightGrams: catalog?.servingWeightGrams ?? 100,
+    servingSize: portion ? `1 portion (${amount}${unit})` : catalog?.servingSize ?? '1 serving',
+    servingWeightGrams: amount,
+    unit,
     calories: m.calories,
     protein: m.protein,
     carbs: m.carbs,

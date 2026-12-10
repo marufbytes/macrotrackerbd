@@ -86,6 +86,9 @@ export interface AiParsedItem {
   carbs: number;
   fat: number;
   quantity: number;
+  isLiquid: boolean;
+  amount: number;
+  size: 'small' | 'medium' | 'large';
 }
 
 export interface MealSuggestion {

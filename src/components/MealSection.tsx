@@ -27,6 +27,7 @@ function ItemRow({
   const [gramsDraft, setGramsDraft] = useState<string | null>(null);
   const t = itemTotals(item);
   const grams = itemGrams(item);
+  const unit = item.food.unit ?? (item.food.servingSize.toLowerCase().includes('ml') ? 'ml' : 'g');
 
   const commitGrams = () => {
     const g = Number(gramsDraft);
@@ -77,10 +78,10 @@ function ItemRow({
             onChange={(e) => setGramsDraft(e.target.value)}
             onBlur={commitGrams}
             onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-            aria-label="Custom grams"
+            aria-label={`Custom ${unit}`}
             className="w-24 rounded-lg border border-slate-300 bg-white py-1 pl-2 pr-7 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950"
           />
-          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400">g</span>
+          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400">{unit}</span>
         </div>
       </div>
       <div className="text-[11px] text-slate-400">Serving: {item.food.servingSize}</div>

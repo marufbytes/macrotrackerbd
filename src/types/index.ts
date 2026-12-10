@@ -6,6 +6,7 @@ export interface Food {
   category: string;
   servingSize: string;
   servingWeightGrams: number;
+  unit?: 'g' | 'ml';
   calories: number;
   protein: number;
   carbs: number;

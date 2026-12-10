@@ -22,6 +22,7 @@ export const toServerProfile = (p: UserProfile, targetCalories: number): ServerP
   customProtein: p.customProtein ?? null,
   customCarbs: p.customCarbs ?? null,
   customFat: p.customFat ?? null,
+  customWaterMl: p.customWaterMl ?? null,
   date: todayKey(),
 });
 
@@ -43,6 +44,7 @@ export const fromServerProfile = (sp: ServerProfile, base: UserProfile): UserPro
     customProtein: sp.customProtein ?? null,
     customCarbs: sp.customCarbs ?? null,
     customFat: sp.customFat ?? null,
+    customWaterMl: sp.customWaterMl ?? null,
   };
 };
 

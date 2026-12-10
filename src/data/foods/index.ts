@@ -9,6 +9,7 @@ import { streetAndFastFood } from './streetAndFastFood';
 import { sweetsPithasAndBakery } from './sweetsPithasAndBakery';
 import { packagedAndBranded } from './packagedAndBranded';
 import { drinksAndFruits } from './drinksAndFruits';
+import { everydayBangladeshiFoods } from './everydayBangladeshi';
 
 export const allFoods: Food[] = [
   ...riceAndGrains,
@@ -21,6 +22,7 @@ export const allFoods: Food[] = [
   ...sweetsPithasAndBakery,
   ...packagedAndBranded,
   ...drinksAndFruits,
+  ...everydayBangladeshiFoods,
 ];
 
 export const foodCategories: string[] = Array.from(new Set(allFoods.map((f) => f.category)));

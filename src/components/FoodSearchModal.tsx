@@ -60,7 +60,7 @@ export default function FoodSearchModal({ open, mealLabel, onClose, onSelect }: 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return allFoods.filter(
-      (f) => (category === 'All' || f.category === category) && (!q || f.name.toLowerCase().includes(q)),
+      (f) => (category === 'All' || f.category === category) && (!q || `${f.name} ${(f.aliases ?? []).join(' ')}`.toLowerCase().includes(q)),
     );
   }, [query, category]);
 

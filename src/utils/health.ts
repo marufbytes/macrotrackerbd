@@ -80,7 +80,7 @@ export const calcMetrics = (p: UserProfile): HealthMetrics => {
       carbs: p.customCarbs ?? autoMacros.carbs,
       fat: p.customFat ?? autoMacros.fat,
     },
-    waterTargetMl: calcWaterTargetMl(weightKg),
+    waterTargetMl: p.customWaterMl ?? calcWaterTargetMl(weightKg),
   };
 };
 

@@ -38,6 +38,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       customProtein: optionalTarget(b.customProtein, 'customProtein'),
       customCarbs: optionalTarget(b.customCarbs, 'customCarbs'),
       customFat: optionalTarget(b.customFat, 'customFat'),
+      customWaterMl: optionalTarget(b.customWaterMl, 'customWaterMl'),
     };
     if (data.heightCm <= 0 || data.weightKg <= 0 || data.age <= 0 || data.targetCalories <= 0) {
       throw new HttpError(400, 'Numeric values must be positive');

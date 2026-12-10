@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Apple, BarChart3, BookOpen, CalendarDays, Coffee, Copy, Loader2, Moon, Sparkles, Sun, User, Utensils } from 'lucide-react';
+import { Apple, BarChart3, BookOpen, CalendarDays, Coffee, Copy, Loader2, Moon, RotateCcw, Sparkles, Sun, User, Utensils } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Food, MealKey, MealLog, UserProfile } from './types';
 import { useLocalStorage } from './hooks/useLocalStorage';
@@ -371,7 +371,6 @@ export default function App() {
         <Header
           isDark={isDark}
           onToggleTheme={() => setIsDark((v) => !v)}
-          onResetDay={clearDay}
           user={user}
           onLoginClick={openAuth}
           onLogout={logout}
@@ -380,25 +379,23 @@ export default function App() {
 
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex gap-1 rounded-2xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
                 <button className={tabCls('tracker')} onClick={() => setTab('tracker')}>
                   <Utensils className="h-4 w-4" /> Tracker
                 </button>
                 <button className={tabCls('progress')} onClick={() => setTab('progress')}>
                   <BarChart3 className="h-4 w-4" /> Progress
                 </button>
-              </div>
               <button
                 onClick={() => setProfileOpen(true)}
-                className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 <User className="h-4 w-4 text-indigo-500" /> Profile
               </button>
             </div>
 
-            {user && tab === 'tracker' && (
-              <div className="flex flex-wrap items-center gap-2">
+            {tab === 'tracker' && (
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
                 <button
                   onClick={() => setRecipesOpen(true)}
                   className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
@@ -407,17 +404,20 @@ export default function App() {
                 </button>
                 <button
                   onClick={() => setAiQuickLogOpen(true)}
-                  className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white shadow-lg shadow-indigo-500/30 transition hover:bg-indigo-500 hover:shadow-indigo-500/50"
+                  className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
                   <Sparkles className="h-4 w-4" /> AI Quick Log
                 </button>
                 <button
                   onClick={copyYesterday}
-                  disabled={copying || dayLoading}
+                  disabled={!user || copying || dayLoading}
                   title="Copy all meals from the previous day to the selected date"
                   className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
                   {copying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4 text-indigo-500" />} Copy Yesterday
+                </button>
+                <button onClick={clearDay} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 dark:text-slate-300 dark:hover:bg-rose-500/10 dark:hover:text-rose-400">
+                  <RotateCcw className="h-4 w-4" /> Clear Day
                 </button>
                 {dayLoading && <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />}
                 <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold dark:border-slate-800 dark:bg-slate-900">
@@ -484,6 +484,8 @@ export default function App() {
                 <WaterTracker
                   waterMl={day.waterMl}
                   targetMl={metrics.waterTargetMl}
+                  isCustom={profile.customWaterMl != null}
+                  onSaveTarget={(target) => updateProfile({ customWaterMl: target })}
                   onAdd={(ml) => setWater(day.waterMl + ml)}
                   onReset={() => setWater(0)}
                 />

@@ -19,6 +19,7 @@ export interface ServerProfile {
   customProtein?: number | null;
   customCarbs?: number | null;
   customFat?: number | null;
+  customWaterMl?: number | null;
   /** Local YYYY-MM-DD used for the weight log entry (request only) */
   date?: string;
 }

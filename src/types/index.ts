@@ -2,6 +2,7 @@ export interface Food {
   id: string;
   /** English name + Bangla script / phonetic name */
   name: string;
+  aliases?: string[];
   category: string;
   servingSize: string;
   servingWeightGrams: number;
@@ -46,6 +47,7 @@ export interface UserProfile {
   customProtein?: number | null;
   customCarbs?: number | null;
   customFat?: number | null;
+  customWaterMl?: number | null;
 }
 
 export interface MacroTargets {

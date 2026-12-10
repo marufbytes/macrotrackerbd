@@ -1,11 +1,11 @@
 import type { Food, MealItem, MealLog, MealKey, Totals } from '../types';
 
-export const MEAL_KEYS: MealKey[] = ['breakfast', 'lunch', 'dinner', 'snacks'];
+export const MEAL_KEYS: MealKey[] = ['breakfast', 'lunch', 'dinner', 'snacks', 'snacks_night'];
 
-export const emptyMealLog = (): MealLog => ({ breakfast: [], lunch: [], dinner: [], snacks: [] });
+export const emptyMealLog = (): MealLog => ({ breakfast: [], lunch: [], dinner: [], snacks: [], snacks_night: [] });
 
 export const itemTotals = (item: MealItem): Totals => ({
-  calories: item.food.calories * item.servings,
+  calories: Math.round((item.food.protein * 4 + item.food.carbs * 4 + item.food.fat * 9) * item.servings),
   protein: item.food.protein * item.servings,
   carbs: item.food.carbs * item.servings,
   fat: item.food.fat * item.servings,

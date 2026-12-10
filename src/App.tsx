@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Apple, BarChart3, BookOpen, CalendarDays, Coffee, Copy, Loader2, Moon, RotateCcw, Sparkles, Sun, User, Utensils } from 'lucide-react';
+import { Apple, BarChart3, BookOpen, CalendarDays, Coffee, Copy, Loader2, Moon, RotateCcw, Sun, User, Utensils } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Food, MealKey, MealLog, UserProfile } from './types';
 import { useLocalStorage } from './hooks/useLocalStorage';
@@ -18,7 +18,7 @@ import MealSection from './components/MealSection';
 import FoodSearchModal from './components/FoodSearchModal';
 import AuthModal from './components/AuthModal';
 import ProgressView from './components/ProgressView';
-import AiQuickLog from './components/AiQuickLog';
+import AiQuickLogInline from './components/AiQuickLog';
 import RecipesModal from './components/RecipesModal';
 
 const DEFAULT_PROFILE: UserProfile = {
@@ -46,7 +46,8 @@ const MEAL_SLOTS: { key: MealKey; label: string; icon: LucideIcon }[] = [
   { key: 'breakfast', label: 'Breakfast', icon: Coffee },
   { key: 'lunch', label: 'Lunch', icon: Sun },
   { key: 'dinner', label: 'Dinner', icon: Moon },
-  { key: 'snacks', label: 'Snacks', icon: Apple },
+  { key: 'snacks', label: 'Snacks - Day', icon: Apple },
+  { key: 'snacks_night', label: 'Snacks - Night', icon: Moon },
 ];
 
 type Tab = 'tracker' | 'progress';
@@ -82,13 +83,13 @@ export default function App() {
   const [reloadTick, setReloadTick] = useState(0);
   const [streak, setStreak] = useState(0);
   const [recipesOpen, setRecipesOpen] = useState(false);
-  const [aiQuickLogOpen, setAiQuickLogOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [copying, setCopying] = useState(false);
 
   const profile = user ? accountProfile : guestProfile;
   const setProfile = user ? setAccountProfile : setGuestProfile;
-  const day = user ? serverDay : guestDay;
+  const rawDay = user ? serverDay : guestDay;
+  const day = { ...rawDay, meals: { ...emptyMealLog(), ...rawDay.meals } };
   const setDay = user ? setServerDay : setGuestDay;
 
   const lastSyncedProfile = useRef('');
@@ -403,12 +404,6 @@ export default function App() {
                   <BookOpen className="h-4 w-4 text-indigo-500" /> My Recipes
                 </button>
                 <button
-                  onClick={() => setAiQuickLogOpen(true)}
-                  className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                >
-                  <Sparkles className="h-4 w-4" /> AI Quick Log
-                </button>
-                <button
                   onClick={copyYesterday}
                   disabled={!user || copying || dayLoading}
                   title="Copy all meals from the previous day to the selected date"
@@ -495,8 +490,14 @@ export default function App() {
                     <Utensils className="h-5 w-5 text-indigo-500" /> Meal Log
                     {user && <span className="text-sm font-medium text-slate-400">({selectedDate})</span>}
                   </h2>
-                  <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
-                  {MEAL_SLOTS.map((s) => (
+                  <AiQuickLogInline
+                    loggedIn={!!user}
+                    date={selectedDate}
+                    onLoginClick={openAuth}
+                    onLogged={() => setReloadTick((n) => n + 1)}
+                  />
+                  <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-3">
+                  {MEAL_SLOTS.slice(0, 3).map((s) => (
                     <MealSection
                       key={s.key}
                       label={s.label}
@@ -508,6 +509,11 @@ export default function App() {
                     />
                   ))}
                   </div>
+                  <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+                  {MEAL_SLOTS.slice(3).map((s) => (
+                    <MealSection key={s.key} label={s.label} icon={s.icon} items={day.meals[s.key]} onAdd={() => setModalMeal(s.key)} onSetServings={(id, v) => setServings(s.key, id, v)} onRemove={(id) => removeFood(s.key, id)} />
+                  ))}
+                  </div>
               </section>
             </div>
           )}
@@ -517,12 +523,6 @@ export default function App() {
         {profileOpen && (
           <ProfileModal profile={profile} onSave={updateProfile} onClose={() => setProfileOpen(false)} />
         )}
-        <AiQuickLog
-          open={aiQuickLogOpen}
-          date={selectedDate}
-          onClose={() => setAiQuickLogOpen(false)}
-          onLogged={() => setReloadTick((n) => n + 1)}
-        />
         <RecipesModal
           open={recipesOpen}
           date={selectedDate}

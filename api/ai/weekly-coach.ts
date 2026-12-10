@@ -11,7 +11,7 @@ Suggest realistic local swaps (e.g. add an egg or dal to breakfast, smaller bhaa
 Each tip has: a short title (max 6 words), an "insight" (one sentence citing their data), and an "action" (one sentence, something to do this week). Also give a one-sentence overall "summary".
 If little data is logged, say so briefly and give tips on consistent logging. Never give medical advice. Output only JSON.`;
 
-const MEALS = ['breakfast', 'lunch', 'dinner', 'snacks'];
+const MEALS = ['breakfast', 'lunch', 'dinner', 'snacks', 'snacks_night'];
 const r0 = Math.round;
 
 const addDays = (date: string, delta: number): string => {

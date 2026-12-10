@@ -18,6 +18,7 @@ const MEALS = [
   { value: 'lunch', label: 'Lunch' },
   { value: 'dinner', label: 'Dinner' },
   { value: 'snacks', label: 'Snacks' },
+  { value: 'snacks_night', label: 'Snacks - Night' },
 ];
 
 const field =

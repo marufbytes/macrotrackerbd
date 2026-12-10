@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Camera, Check, Loader2, Sparkles, Trash2, X } from 'lucide-react';
 import { api } from '../services/api';
 import type { AiParsedItem } from '../services/api';
 
 interface Props {
-  open: boolean;
+  loggedIn: boolean;
   date: string;
-  onClose: () => void;
+  onLoginClick: () => void;
   /** Called after items have been saved so the day can be reloaded. */
   onLogged: () => void;
 }
@@ -20,6 +20,7 @@ const MEAL_OPTIONS = [
   { value: 'lunch', label: 'Lunch' },
   { value: 'dinner', label: 'Dinner' },
   { value: 'snacks', label: 'Snacks' },
+  { value: 'snacks_night', label: 'Snacks - Night' },
 ];
 
 const MAX_WIDTH = 1024;
@@ -54,7 +55,7 @@ const inputCls =
 
 let keySeq = 0;
 
-export default function AiQuickLog({ open, date, onClose, onLogged }: Props) {
+export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: Props) {
   const [text, setText] = useState('');
   const [image, setImage] = useState<string | null>(null);
   const [items, setItems] = useState<DraftItem[]>([]);
@@ -63,18 +64,7 @@ export default function AiQuickLog({ open, date, onClose, onLogged }: Props) {
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [open, onClose]);
-
-  if (!open) return null;
+  if (!loggedIn) return <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><h3 className="font-bold">Quick Add with Gemini</h3><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Log in to use Gemini to add a meal.</p><button onClick={onLoginClick} className="mt-2 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white">Log in</button></section>;
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -112,6 +102,13 @@ export default function AiQuickLog({ open, date, onClose, onLogged }: Props) {
         if (i.key !== key) return i;
         const next = { ...i, ...p };
         if ('protein' in p || 'carbs' in p || 'fat' in p) {
+          next.calories = Math.round(next.protein * 4 + next.carbs * 4 + next.fat * 9);
+        } else if ('calories' in p) {
+          const oldCalories = i.protein * 4 + i.carbs * 4 + i.fat * 9;
+          const ratio = oldCalories > 0 ? next.calories / oldCalories : 1;
+          next.protein = Math.round(i.protein * ratio * 10) / 10;
+          next.carbs = Math.round(i.carbs * ratio * 10) / 10;
+          next.fat = Math.round(i.fat * ratio * 10) / 10;
           next.calories = Math.round(next.protein * 4 + next.carbs * 4 + next.fat * 9);
         }
         return next;
@@ -151,15 +148,11 @@ export default function AiQuickLog({ open, date, onClose, onLogged }: Props) {
     }
   };
 
-  const total = items.reduce((s, i) => s + i.calories * i.quantity, 0);
+  const total = items.reduce((s, i) => s + Math.round((i.protein * 4 + i.carbs * 4 + i.fat * 9) * i.quantity), 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4" onClick={onClose}>
-      <section role="dialog" aria-modal="true" aria-label="AI Quick Log" onClick={(e) => e.stopPropagation()} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-2xl border border-slate-200 bg-white p-4 shadow-xl dark:border-slate-800 dark:bg-slate-900 sm:rounded-2xl sm:p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-lg font-bold"><Sparkles className="h-5 w-5 text-indigo-500" /> AI Quick Log</h2>
-        <button onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-5 w-5" /></button>
-      </div>
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <h3 className="flex items-center gap-2 font-bold"><Sparkles className="h-4 w-4 text-indigo-500" /> Quick Add with Gemini</h3>
       <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
         e.g. &quot;2 cup bhaat, 1 piece rui mach, r dal&quot;, or upload a photo of your plate.
       </p>
@@ -296,7 +289,6 @@ export default function AiQuickLog({ open, date, onClose, onLogged }: Props) {
           </div>
         </div>
       )}
-      </section>
-    </div>
+    </section>
   );
 }

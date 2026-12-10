@@ -40,6 +40,27 @@ export default function DailyTargetCard({ metrics, profile, onChange }: Props) {
     setEditing(false);
   };
 
+  const changeField = (key: keyof typeof draft, value: string) => {
+    setDraft((current) => {
+      const next = { ...current, [key]: value };
+      if (key === 'calories') {
+        const oldKcal = Number(current.calories) || 0;
+        const ratio = oldKcal > 0 ? Number(value) / oldKcal : 1;
+        const macros = ['protein', 'carbs', 'fat'] as const;
+        const existing = macros.map((m) => Number(current[m]) || 0);
+        const sum = existing[0] * 4 + existing[1] * 4 + existing[2] * 9;
+        const proportions = sum > 0 ? [existing[0] * 4 / sum, existing[1] * 4 / sum, existing[2] * 9 / sum] : [0.3, 0.45, 0.25];
+        next.protein = String(Math.round((Number(value) * proportions[0]) / 4));
+        next.carbs = String(Math.round((Number(value) * proportions[1]) / 4));
+        next.fat = String(Math.round((Number(value) * proportions[2]) / 9));
+        if (!Number.isFinite(ratio)) next.protein = current.protein;
+      } else {
+        next.calories = String(Math.round((Number(next.protein) || 0) * 4 + (Number(next.carbs) || 0) * 4 + (Number(next.fat) || 0) * 9));
+      }
+      return next;
+    });
+  };
+
   const resetToAuto = () => {
     onChange({ customCalories: null, customProtein: null, customCarbs: null, customFat: null });
     setEditing(false);
@@ -58,7 +79,7 @@ export default function DailyTargetCard({ metrics, profile, onChange }: Props) {
       {editing ? (
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-2">
-            {fields.map((f) => <label key={f.key} className="text-xs text-slate-500 dark:text-slate-400">{f.label}<input type="number" min={0} value={draft[f.key]} onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))} className={input} /></label>)}
+            {fields.map((f) => <label key={f.key} className="text-xs text-slate-500 dark:text-slate-400">{f.label}<input type="number" min={0} value={draft[f.key]} onChange={(e) => changeField(f.key, e.target.value)} className={input} /></label>)}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button onClick={save} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500">Save</button>

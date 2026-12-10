@@ -14,7 +14,7 @@ export interface Food {
   source?: 'local' | 'openfoodfacts';
 }
 
-export type MealKey = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
+export type MealKey = 'breakfast' | 'lunch' | 'dinner' | 'snacks' | 'snacks_night';
 
 export interface MealItem {
   logId: string;

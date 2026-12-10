@@ -6,7 +6,7 @@ import { HttpError, handleError, methodNotAllowed, requireUserId, todayString } 
 export const config = { api: { bodyParser: { sizeLimit: '6mb' } } };
 
 const MODEL = 'gemini-3.5-flash-lite';
-const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snacks'] as const;
+const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snacks', 'snacks_night'] as const;
 const MAX_TEXT = 1000;
 const MAX_IMAGE_B64 = 5_000_000;
 
@@ -16,7 +16,7 @@ Identify every distinct food item and return a JSON array of items.
 
 For each item:
 - foodName: a clear English name with the portion unit in parentheses, e.g. "Bhaat / Steamed rice (1 cup)", "Rui mach curry (1 piece)", "Mosur dal (1 bowl)". Use common Bangladeshi names.
-- mealType: one of breakfast, lunch, dinner, snacks. Use any meal the user states; otherwise infer from the food, defaulting to lunch.
+- mealType: one of breakfast, lunch, dinner, snacks, snacks_night. Choose snacks_night when the user says night snack; otherwise use any stated meal or infer from the food, defaulting to lunch.
 - calories, protein, carbs, fat: nutrition for ONE unit of the portion in foodName (kcal and grams), realistic for Bangladeshi home/restaurant portions (e.g. 1 cup cooked rice ~ 200 kcal, 1 medium piece rui curry ~ 150 kcal, 1 bowl dal ~ 120 kcal, 1 roti ~ 100 kcal, 1 egg ~ 78 kcal).
 - quantity: how many of that unit were eaten (e.g. "2 cup bhaat" -> quantity 2). Default 1. Use fractions when appropriate.
 "r" / "ar" / "and" means "and". If given a photo of a plate, estimate the visible portions.

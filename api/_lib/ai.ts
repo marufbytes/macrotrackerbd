@@ -4,7 +4,7 @@ import { prisma } from './prisma.js';
 import { HttpError } from './auth.js';
 
 export const AI_DAILY_LIMIT = 15;
-export const AI_MODEL = 'gemini-2.5-flash';
+export const AI_MODEL = 'gemini-3.5-flash-lite';
 
 /** Reserve one request from today's shared AI quota. Throws 429 when exhausted. */
 export async function reserveQuota(userId: string, date: string): Promise<void> {

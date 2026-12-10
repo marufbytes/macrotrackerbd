@@ -5,7 +5,7 @@ import { HttpError, handleError, methodNotAllowed, requireUserId, todayString } 
 
 export const config = { api: { bodyParser: { sizeLimit: '6mb' } } };
 
-const MODEL = 'gemini-2.5-flash';
+const MODEL = 'gemini-3.5-flash-lite';
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snacks'] as const;
 const MAX_TEXT = 1000;
 const MAX_IMAGE_B64 = 5_000_000;

@@ -143,7 +143,7 @@ export default function FoodSearchModal({ open, mealLabel, onClose, onSelect, st
           {tabBtn('custom', '+ Custom Food', Utensils)}
         </div>
 
-        {staged.length > 0 && <div className="mx-5 mt-3 max-h-28 shrink-0 space-y-1 overflow-y-auto rounded-xl bg-slate-50 p-2 dark:bg-slate-950">
+        {staged.length > 0 && <div className="mx-5 mt-3 max-h-28 shrink-0 space-y-1 overflow-y-auto rounded-xl bg-slate-50 p-2 dark:bg-slate-950 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
           {staged.map(({ food, quantity }) => <div key={food.id} className="flex items-center justify-between gap-2 text-xs"><span className="truncate font-medium">{food.name}</span><div className="flex items-center gap-2"><button aria-label={`Decrease ${food.name}`} onClick={() => onSetQuantity(food.id, quantity - 1)} className="rounded p-1 hover:bg-slate-200 dark:hover:bg-slate-800"><Minus className="h-3 w-3" /></button><span>{quantity}</span><button aria-label={`Increase ${food.name}`} onClick={() => onStage(food)} className="rounded p-1 hover:bg-slate-200 dark:hover:bg-slate-800"><Plus className="h-3 w-3" /></button></div></div>)}
         </div>}
         {tab === 'local' ? (
@@ -173,7 +173,7 @@ export default function FoodSearchModal({ open, mealLabel, onClose, onSelect, st
                 </button>
               ))}
             </div>
-            <ul className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto pb-4 dark:divide-slate-800">
+            <ul className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto pb-4 dark:divide-slate-800 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
               {filtered.map((f) => (
                 <FoodRow key={f.id} food={f} quantity={staged.find((s) => s.food.id === f.id)?.quantity ?? 0} onSelect={onSelect} />
               ))}
@@ -213,7 +213,7 @@ export default function FoodSearchModal({ open, mealLabel, onClose, onSelect, st
             <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">
               Powered by Open Food Facts. Nutrition is converted to one serving (or 100g if no serving is listed).
             </p>
-            <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+            <div className="min-h-0 flex-1 overflow-y-auto pb-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
               {loading && (
                 <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-500">
                   <Loader2 className="h-4 w-4 animate-spin" /> Searching...
@@ -250,7 +250,7 @@ export default function FoodSearchModal({ open, mealLabel, onClose, onSelect, st
               {customError && <p role="alert" className="text-xs font-semibold text-rose-500">{customError}</p>}
               <button disabled={savingCustom} className="w-full rounded-xl bg-emerald-600 py-2 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-60">{savingCustom ? 'Saving…' : 'Save Custom Food'}</button>
             </form>
-            <div className="min-h-0 flex-1 overflow-y-auto py-2"><h3 className="py-2 text-xs font-bold uppercase tracking-wide text-slate-500">Saved custom foods</h3><ul className="divide-y divide-slate-100 dark:divide-slate-800">{customFoods.map((food) => <li key={food.id} className="flex items-center justify-between gap-2 py-2"><div className="min-w-0"><p className="truncate text-sm font-semibold">{food.name}</p><p className="text-xs text-slate-500">{food.servingSize} · {food.calories} kcal</p></div><div className="flex shrink-0 items-center gap-1"><button onClick={() => onSelect(food)} aria-label={`Stage ${food.name}`} className="rounded-lg bg-emerald-600 p-2 text-white hover:bg-emerald-500"><Plus className="h-4 w-4"/></button><button onClick={() => { void onDeleteCustomFood(food.id).catch((error) => setCustomError(error instanceof Error ? error.message : 'Could not delete this food.')); }} aria-label={`Delete ${food.name}`} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/10"><Trash2 className="h-4 w-4"/></button></div></li>)}</ul>{customFoods.length === 0 && <p className="py-5 text-center text-xs text-slate-500">Your saved foods will appear here.</p>}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto py-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"><h3 className="py-2 text-xs font-bold uppercase tracking-wide text-slate-500">Saved custom foods</h3><ul className="divide-y divide-slate-100 dark:divide-slate-800">{customFoods.map((food) => <li key={food.id} className="flex items-center justify-between gap-2 py-2"><div className="min-w-0"><p className="truncate text-sm font-semibold">{food.name}</p><p className="text-xs text-slate-500">{food.servingSize} · {food.calories} kcal</p></div><div className="flex shrink-0 items-center gap-1"><button onClick={() => onSelect(food)} aria-label={`Stage ${food.name}`} className="rounded-lg bg-emerald-600 p-2 text-white hover:bg-emerald-500"><Plus className="h-4 w-4"/></button><button onClick={() => { void onDeleteCustomFood(food.id).catch((error) => setCustomError(error instanceof Error ? error.message : 'Could not delete this food.')); }} aria-label={`Delete ${food.name}`} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/10"><Trash2 className="h-4 w-4"/></button></div></li>)}</ul>{customFoods.length === 0 && <p className="py-5 text-center text-xs text-slate-500">Your saved foods will appear here.</p>}</div>
           </div>
         )}
         {staged.length > 0 && <div className="sticky bottom-0 flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-3 shadow-[0_-8px_20px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-900"><div className="text-xs text-slate-500 dark:text-slate-400">{staged.reduce((n, s) => n + s.quantity, 0)} items <span className="font-bold text-slate-800 dark:text-slate-100">· {Math.round(totalCalories)} kcal</span></div><button onClick={onCommit} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-500">Add to {mealLabel} ({staged.reduce((n, s) => n + s.quantity, 0)})</button></div>}

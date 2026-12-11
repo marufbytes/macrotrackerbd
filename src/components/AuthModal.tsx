@@ -10,39 +10,78 @@ interface Props {
   onAuthenticated: (token: string, user: AuthUser) => void;
 }
 
+type Mode = 'login' | 'signup' | 'forgot';
+
 const inputCls =
   'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold focus:border-indigo-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950';
 const labelCls = 'mb-1.5 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400';
+const smallBtn =
+  'shrink-0 rounded-xl border border-slate-200 bg-slate-100 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700';
 
 export default function AuthModal({ open, onClose, onAuthenticated }: Props) {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<Mode>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [otp, setOtp] = useState('');
+  const [codeSent, setCodeSent] = useState(false);
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
 
   if (!open) return null;
 
-  const switchMode = (m: 'login' | 'signup') => {
+  const switchMode = (m: Mode) => {
     setMode(m);
+    setOtp('');
+    setPassword('');
+    setCodeSent(false);
     setError('');
+    setInfo('');
   };
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  /** Runs an async action with shared busy/error handling. */
+  const run = async (action: () => Promise<void>) => {
     setError('');
+    setInfo('');
     setBusy(true);
     try {
-      const res = mode === 'signup' ? await api.signup(name, email, password) : await api.login(email, password);
-      setPassword('');
-      onAuthenticated(res.token, res.user);
+      await action();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong');
     } finally {
       setBusy(false);
     }
   };
+
+  const sendCode = () =>
+    run(async () => {
+      if (mode === 'signup') await api.sendSignupOtp(email);
+      else await api.forgotPassword(email);
+      setCodeSent(true);
+      setInfo(`We sent a 6-digit code to ${email}. It expires in 10 minutes.`);
+    });
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (mode === 'forgot' && !codeSent) return sendCode();
+    return run(async () => {
+      if (mode === 'forgot') {
+        await api.resetPassword(email, otp, password);
+        switchMode('login');
+        setInfo('Password updated. You can log in now.');
+        return;
+      }
+      const res = mode === 'signup' ? await api.signup(name, email, password, otp) : await api.login(email, password);
+      setPassword('');
+      onAuthenticated(res.token, res.user);
+    });
+  };
+
+  const title = { login: 'Welcome back', signup: 'Create account', forgot: 'Reset password' }[mode];
+  const submitLabel = { login: 'Log In', signup: 'Create Account', forgot: codeSent ? 'Reset Password' : 'Send Code' }[mode];
+  const showOtp = mode === 'signup' || (mode === 'forgot' && codeSent);
+  const showPassword = mode !== 'forgot' || codeSent;
 
   return (
     <div
@@ -51,7 +90,7 @@ export default function AuthModal({ open, onClose, onAuthenticated }: Props) {
     >
       <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold">{mode === 'login' ? 'Welcome back' : 'Create account'}</h2>
+          <h2 className="text-lg font-bold">{title}</h2>
           <button
             onClick={onClose}
             aria-label="Close"
@@ -61,75 +100,127 @@ export default function AuthModal({ open, onClose, onAuthenticated }: Props) {
           </button>
         </div>
 
-        <div className="mb-4 flex rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-950">
-          {(['login', 'signup'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => switchMode(m)}
-              className={`flex-1 rounded-lg py-1.5 text-sm font-semibold transition ${
-                mode === m
-                  ? 'bg-indigo-600 text-white shadow'
-                  : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
-              }`}
-            >
-              {m === 'login' ? 'Log In' : 'Sign Up'}
-            </button>
-          ))}
-        </div>
+        {mode !== 'forgot' && (
+          <div className="mb-4 flex rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-950">
+            {(['login', 'signup'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => switchMode(m)}
+                className={`flex-1 rounded-lg py-1.5 text-sm font-semibold transition ${
+                  mode === m
+                    ? 'bg-indigo-600 text-white shadow'
+                    : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                {m === 'login' ? 'Log In' : 'Sign Up'}
+              </button>
+            ))}
+          </div>
+        )}
 
         <form onSubmit={submit} className="space-y-4">
           {mode === 'signup' && (
             <div>
               <label className={labelCls}>Name</label>
+              <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
+            </div>
+          )}
+
+          <div>
+            <label className={labelCls}>Email</label>
+            <div className="flex gap-2">
               <input
+                type="email"
                 className={inputCls}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                autoComplete="name"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                disabled={mode === 'forgot' && codeSent}
+                required
+              />
+              {mode === 'signup' && (
+                <button type="button" onClick={sendCode} disabled={busy || !email} className={smallBtn}>
+                  {codeSent ? 'Resend' : 'Send Code'}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {showOtp && (
+            <div>
+              <label className={labelCls}>6-digit code</label>
+              <input
+                className={`${inputCls} tracking-[0.4em]`}
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="000000"
+                pattern="\d{6}"
                 required
               />
             </div>
           )}
-          <div>
-            <label className={labelCls}>Email</label>
-            <input
-              type="email"
-              className={inputCls}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              required
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Password</label>
-            <input
-              type="password"
-              className={inputCls}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              minLength={mode === 'signup' ? 6 : undefined}
-              required
-            />
-          </div>
+
+          {showPassword && (
+            <div>
+              <label className={labelCls}>{mode === 'forgot' ? 'New password' : 'Password'}</label>
+              <input
+                type="password"
+                className={inputCls}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                minLength={mode === 'login' ? undefined : 6}
+                required
+              />
+            </div>
+          )}
+
+          {mode === 'login' && (
+            <button
+              type="button"
+              onClick={() => switchMode('forgot')}
+              className="text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              Forgot password?
+            </button>
+          )}
+
+          {info && (
+            <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
+              {info}
+            </p>
+          )}
           {error && (
             <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
               {error}
             </p>
           )}
+
           <button
             type="submit"
             disabled={busy}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700 disabled:opacity-60"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-            {mode === 'login' ? 'Log In' : 'Create Account'}
+            {submitLabel}
           </button>
+
+          {mode === 'forgot' && (
+            <button
+              type="button"
+              onClick={() => switchMode('login')}
+              className="w-full text-center text-xs font-semibold text-slate-500 hover:underline dark:text-slate-400"
+            >
+              Back to login
+            </button>
+          )}
         </form>
+
         <p className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">
-          Without an account your data stays in this browser only.
+          Guest mode works without an account, but nothing is saved.
         </p>
       </div>
     </div>

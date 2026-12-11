@@ -175,8 +175,12 @@ const localToday = (): string => {
 };
 
 export const api = {
-  signup: (name: string, email: string, password: string) =>
-    request<{ token: string; user: AuthUser }>('/api/auth/signup', 'POST', { name, email, password }),
+  signup: (name: string, email: string, password: string, otp: string) =>
+    request<{ token: string; user: AuthUser }>('/api/auth/signup', 'POST', { name, email, password, otp }),
+  sendSignupOtp: (email: string) => request<{ success: boolean }>('/api/auth/send-otp', 'POST', { email }),
+  forgotPassword: (email: string) => request<{ success: boolean }>('/api/auth/forgot-password', 'POST', { email }),
+  resetPassword: (email: string, otp: string, newPassword: string) =>
+    request<{ success: boolean }>('/api/auth/reset-password', 'POST', { email, otp, newPassword }),
   login: (email: string, password: string) =>
     request<{ token: string; user: AuthUser }>('/api/auth/login', 'POST', { email, password }),
 

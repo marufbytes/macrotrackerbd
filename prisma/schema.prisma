@@ -95,6 +95,19 @@ model Recipe {
   @@index([userId])
 }
 
+model EmailOtp {
+  id        String   @id @default(cuid())
+  email     String
+  codeHash  String
+  purpose   String // "signup" | "reset"
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email])
+  @@index([purpose])
+}
+
 model WeightLog {
   id       String @id @default(cuid())
   userId   String

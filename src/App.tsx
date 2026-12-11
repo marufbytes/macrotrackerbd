@@ -10,6 +10,7 @@ import { UNAUTHORIZED_EVENT, api, clearSession, getStoredUser, saveSession } fro
 import type { AuthUser } from './services/api';
 import Header from './components/Header';
 import ProfileModal from './components/ProfileModal';
+import GuestPrompt from './components/GuestPrompt';
 import MetricsCard from './components/MetricsCard';
 import DailyTargetCard from './components/DailyTargetCard';
 import WaterTracker from './components/WaterTracker';
@@ -72,9 +73,10 @@ export default function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [syncError, setSyncError] = useState('');
 
-  // Guest data (localStorage) and account data (server) are kept separate.
-  const [guestProfile, setGuestProfile] = useLocalStorage<UserProfile>('mt_profile', DEFAULT_PROFILE);
-  const [guestDay, setGuestDay] = useLocalStorage<DayState>('mt_day', freshDay());
+  // Guest data lives in memory only (nothing is saved); account data comes from the server.
+  const [guestProfile, setGuestProfile] = useState<UserProfile>(DEFAULT_PROFILE);
+  const [guestDay, setGuestDay] = useState<DayState>(() => freshDay());
+  const [guestPromptOpen, setGuestPromptOpen] = useState(false);
   const [accountProfile, setAccountProfile] = useState<UserProfile>(DEFAULT_PROFILE);
   const [profileReady, setProfileReady] = useState(false);
   const [selectedDate, setSelectedDate] = useState(todayKey());
@@ -235,6 +237,11 @@ export default function App() {
     const logId = `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     setDay((d) => ({ ...d, meals: { ...d.meals, [slot]: [...d.meals[slot], { logId, food, servings: 1 }] } }));
     setModalMeal(null);
+
+    if (!user && sessionStorage.getItem('guest_login_prompt_shown') !== 'true') {
+      sessionStorage.setItem('guest_login_prompt_shown', 'true');
+      setGuestPromptOpen(true);
+    }
 
     if (user) {
       const date = selectedDate;
@@ -520,6 +527,15 @@ export default function App() {
         </main>
 
         <FoodSearchModal open={modalMeal !== null} mealLabel={modalLabel} onClose={closeModal} onSelect={addFood} />
+        {guestPromptOpen && (
+          <GuestPrompt
+            onLogin={() => {
+              setGuestPromptOpen(false);
+              openAuth();
+            }}
+            onClose={() => setGuestPromptOpen(false)}
+          />
+        )}
         {profileOpen && (
           <ProfileModal profile={profile} onSave={updateProfile} onClose={() => setProfileOpen(false)} />
         )}

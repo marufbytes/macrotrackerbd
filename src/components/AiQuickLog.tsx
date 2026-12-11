@@ -67,7 +67,7 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
-  if (!loggedIn) return <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><h3 className="font-bold">Quick Add with Gemini</h3><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Log in to use Gemini to add a meal.</p><button onClick={onLoginClick} className="mt-2 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white">Log in</button></section>;
+  if (!loggedIn) return <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><h3 className="font-bold">Quick Add with Gemini</h3><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Login to use AI logging.</p><button onClick={onLoginClick} className="mt-2 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white">Log in</button></section>;
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -185,47 +185,49 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
         e.g. &quot;2 cup bhaat, 1 piece rui mach, r dal&quot;, or upload a photo of your plate.
       </p>
 
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex flex-col gap-2 md:flex-row">
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && !parsing && analyze()}
           maxLength={1000}
           placeholder="Aj lunch e ki khaiso?"
-          className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+          className="w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 md:flex-1"
         />
-        <select
-          aria-label="Default meal"
-          value={defaultMeal}
-          onChange={(e) => setDefaultMeal(e.target.value)}
-          className="max-w-40 rounded-xl border border-slate-200 bg-white px-2 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800"
-        >
-          <option value="auto">Auto (by Gemini)</option>
-          {MEAL_OPTIONS.map((meal) => <option key={meal.value} value={meal.value}>{meal.label}</option>)}
-        </select>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="hidden"
-          onChange={(e) => onFile(e.target.files?.[0])}
-        />
-        <button
-          onClick={() => fileRef.current?.click()}
-          title="Upload or take a photo"
-          aria-label="Upload or take a photo"
-          className="flex items-center justify-center rounded-xl border border-slate-200 bg-slate-100 px-3 text-slate-600 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-        >
-          <Camera className="h-5 w-5" />
-        </button>
-        <button
-          onClick={analyze}
-          disabled={parsing || (!text.trim() && !image)}
-          className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
-        >
-          {parsing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Analyze
-        </button>
+        <div className="flex w-full items-center gap-2 md:w-auto">
+          <select
+            aria-label="Default meal"
+            value={defaultMeal}
+            onChange={(e) => setDefaultMeal(e.target.value)}
+            className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 md:max-w-40 md:flex-none"
+          >
+            <option value="auto">Auto (by Gemini)</option>
+            {MEAL_OPTIONS.map((meal) => <option key={meal.value} value={meal.value}>{meal.label}</option>)}
+          </select>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={(e) => onFile(e.target.files?.[0])}
+          />
+          <button
+            onClick={() => fileRef.current?.click()}
+            title="Upload or take a photo"
+            aria-label="Upload or take a photo"
+            className="flex shrink-0 items-center justify-center self-stretch rounded-xl border border-slate-200 bg-slate-100 px-3 text-slate-600 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+          >
+            <Camera className="h-5 w-5" />
+          </button>
+          <button
+            onClick={analyze}
+            disabled={parsing || (!text.trim() && !image)}
+            className="flex shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
+          >
+            {parsing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Analyze
+          </button>
+        </div>
       </div>
 
       {image && (

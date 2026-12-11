@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import bcrypt from 'bcryptjs';
-import { prisma } from '../_lib/prisma.js';
-import { HttpError, handleError, methodNotAllowed, signToken } from '../_lib/auth.js';
+import { prisma } from '../../prisma.js';
+import { HttpError, handleError, methodNotAllowed, signToken } from '../../auth.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);

@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Type } from '@google/genai';
-import { generateJson, getGemini, refundQuota, reserveQuota } from '../_lib/ai.js';
-import { HttpError, handleError, methodNotAllowed, requireUserId, todayString } from '../_lib/auth.js';
+import { generateJson, getGemini, refundQuota, reserveQuota } from '../../ai.js';
+import { HttpError, handleError, methodNotAllowed, requireUserId, todayString } from '../../auth.js';
 
 export const config = { api: { bodyParser: { sizeLimit: '6mb' } } };
 

@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { prisma } from './_lib/prisma.js';
 import { HttpError, handleError, isDate, methodNotAllowed, num, requireUserId, todayString } from './_lib/auth.js';
+import customFoods from './_lib/routes/custom-foods.js';
 
 function str(value: unknown, field: string): string {
   if (typeof value !== 'string' || !value.trim()) throw new HttpError(400, `${field} is required`);
@@ -26,6 +27,8 @@ function imageValue(value: unknown, field: string): string | null {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  const resource = Array.isArray(req.query.resource) ? req.query.resource[0] : req.query.resource;
+  if (resource === 'custom-food') return customFoods(req, res);
   if (req.method !== 'GET' && req.method !== 'PUT') return methodNotAllowed(res, ['GET', 'PUT']);
   try {
     const userId = requireUserId(req);

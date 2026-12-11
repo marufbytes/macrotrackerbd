@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Type } from '@google/genai';
-import { prisma } from '../_lib/prisma.js';
-import { HttpError, handleError, isDate, methodNotAllowed, requireUserId, todayString } from '../_lib/auth.js';
-import { generateJson, refundQuota, reserveQuota, str } from '../_lib/ai.js';
+import { prisma } from '../../prisma.js';
+import { HttpError, handleError, isDate, methodNotAllowed, requireUserId, todayString } from '../../auth.js';
+import { generateJson, refundQuota, reserveQuota, str } from '../../ai.js';
 
 const SYSTEM_PROMPT = `You are a friendly, practical nutrition coach for people in Bangladesh.
 You receive a 7-day summary of one user's real food log (per day and per meal: calories, protein, carbs, fat, and foods), their profile and recent weight entries.

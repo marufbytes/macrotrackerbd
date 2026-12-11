@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { prisma } from '../_lib/prisma.js';
-import { HttpError, handleError, methodNotAllowed } from '../_lib/auth.js';
-import { cleanEmail, isEmail, issueOtp } from '../_lib/mailer.js';
+import { prisma } from '../../prisma.js';
+import { HttpError, handleError, methodNotAllowed } from '../../auth.js';
+import { cleanEmail, isEmail, issueOtp } from '../../mailer.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
@@ -9,11 +9,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const { email } = req.body ?? {};
     if (!isEmail(email)) throw new HttpError(400, 'Valid email is required');
 
-    // Same response whether or not the account exists, so emails can't be probed.
     const normalized = cleanEmail(email);
     if (await prisma.user.findUnique({ where: { email: normalized } })) {
-      await issueOtp(normalized, 'reset');
+      throw new HttpError(409, 'Email already registered');
     }
+    await issueOtp(normalized, 'signup');
     return res.status(200).json({ success: true });
   } catch (err) {
     return handleError(res, err);

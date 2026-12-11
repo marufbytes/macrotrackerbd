@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import bcrypt from 'bcryptjs';
-import { prisma } from '../_lib/prisma.js';
-import { HttpError, handleError, methodNotAllowed } from '../_lib/auth.js';
-import { cleanEmail, consumeOtp, isEmail } from '../_lib/mailer.js';
+import { prisma } from '../../prisma.js';
+import { HttpError, handleError, methodNotAllowed } from '../../auth.js';
+import { cleanEmail, consumeOtp, isEmail } from '../../mailer.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);

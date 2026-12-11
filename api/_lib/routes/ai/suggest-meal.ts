@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Type } from '@google/genai';
-import { HttpError, handleError, isDate, methodNotAllowed, num, requireUserId, todayString } from '../_lib/auth.js';
-import { clampNum, generateJson, refundQuota, reserveQuota, str } from '../_lib/ai.js';
+import { HttpError, handleError, isDate, methodNotAllowed, num, requireUserId, todayString } from '../../auth.js';
+import { clampNum, generateJson, refundQuota, reserveQuota, str } from '../../ai.js';
 
 const SYSTEM_PROMPT = `You are a practical Bangladeshi nutrition assistant.
 Suggest realistic meals a person in Bangladesh can cook or buy with common local ingredients (bhaat, ruti, dal, dim, mach, murgi, shobji, bhorta, khichuri, etc.) at current bazar prices, in BDT.

@@ -202,16 +202,16 @@ const localToday = (): string => {
 
 export const api = {
   signup: (name: string, email: string, password: string, otp: string, confirmPassword: string) =>
-    request<{ token: string; user: AuthUser }>('/api/auth/signup', 'POST', { name, email, password, confirmPassword, otp }),
-  sendSignupOtp: (email: string) => request<{ success: boolean }>('/api/auth/send-otp', 'POST', { email }),
-  forgotPassword: (email: string) => request<{ success: boolean }>('/api/auth/forgot-password', 'POST', { email }),
+    request<{ token: string; user: AuthUser }>('/api/auth?action=signup', 'POST', { name, email, password, confirmPassword, otp }),
+  sendSignupOtp: (email: string) => request<{ success: boolean }>('/api/auth?action=send-otp', 'POST', { email }),
+  forgotPassword: (email: string) => request<{ success: boolean }>('/api/auth?action=forgot-password', 'POST', { email }),
   resetPassword: (email: string, otp: string, newPassword: string, confirmPassword: string) =>
-    request<{ success: boolean }>('/api/auth/reset-password', 'POST', { email, otp, newPassword, confirmPassword }),
-  changePasswordCode: (email: string) => request<{ success: boolean }>('/api/auth/change-password', 'POST', { action: 'send-code', email }),
+    request<{ success: boolean }>('/api/auth?action=reset-password', 'POST', { email, otp, newPassword, confirmPassword }),
+  changePasswordCode: (email: string) => request<{ success: boolean }>('/api/auth?action=change-password', 'POST', { action: 'send-code', email }),
   changePassword: (payload: { email: string; otp: string; currentPassword: string; newPassword: string; confirmPassword: string }) =>
-    request<{ success: boolean }>('/api/auth/change-password', 'POST', payload),
+    request<{ success: boolean }>('/api/auth?action=change-password', 'POST', payload),
   login: (email: string, password: string) =>
-    request<{ token: string; user: AuthUser }>('/api/auth/login', 'POST', { email, password }),
+    request<{ token: string; user: AuthUser }>('/api/auth?action=login', 'POST', { email, password }),
 
   getProfile: () => request<{ profile: ServerProfile | null; user?: Pick<AuthUser, 'avatarUrl' | 'coverUrl'> | null }>('/api/profile'),
   saveProfile: (profile: ServerProfile) => request<{ profile: ServerProfile }>('/api/profile', 'PUT', profile),
@@ -229,13 +229,13 @@ export const api = {
   deleteMeal: (id: string) => request<{ success: boolean }>(`/api/logs?id=${encodeURIComponent(id)}`, 'DELETE'),
 
   parseMeal: (payload: { text?: string; imageBase64?: string; mimeType?: string }) =>
-    request<{ items: AiParsedItem[] }>('/api/ai/parse-meal', 'POST', payload),
+    request<{ items: AiParsedItem[] }>('/api/ai?action=parse-meal', 'POST', payload),
 
   suggestMeal: (payload: { remainingCalories: number; remainingProtein: number; budgetBdt: number }) =>
-    request<MealSuggestion>('/api/ai/suggest-meal', 'POST', payload),
+    request<MealSuggestion>('/api/ai?action=suggest-meal', 'POST', payload),
   suggestMealByMacros: (payload: { mode: 'remaining-macros'; date: string; remainingCalories: number; remainingProtein: number; remainingCarbs: number; remainingFat: number }) =>
-    request<{ meals: MacroMealSuggestion[] }>('/api/ai/suggest-meal', 'POST', payload),
-  weeklyCoach: (today: string) => request<WeeklyCoach>(`/api/ai/weekly-coach?today=${encodeURIComponent(today)}`),
+    request<{ meals: MacroMealSuggestion[] }>('/api/ai?action=suggest-meal', 'POST', payload),
+  weeklyCoach: (today: string) => request<WeeklyCoach>(`/api/ai?action=weekly-coach&today=${encodeURIComponent(today)}`),
 
   getProgress: () => request<ProgressData>(`/api/progress?today=${encodeURIComponent(localToday())}`),
   getStreak: () => request<{ streak: number }>(`/api/progress?streakOnly=1&today=${encodeURIComponent(localToday())}`),
@@ -244,9 +244,9 @@ export const api = {
   saveRecipe: (r: { name: string; servings: number; ingredients: RecipeIngredient[] }) =>
     request<{ recipe: Recipe }>('/api/recipes', 'POST', r),
   deleteRecipe: (id: string) => request<{ success: boolean }>(`/api/recipes?id=${encodeURIComponent(id)}`, 'DELETE'),
-  getCustomFoods: () => request<{ foods: CustomFoodRecord[] }>('/api/custom-foods'),
-  createCustomFood: (food: CustomFoodInput) => request<{ food: CustomFoodRecord }>('/api/custom-foods', 'POST', food),
-  deleteCustomFood: (id: string) => request<{ success: boolean }>(`/api/custom-foods?id=${encodeURIComponent(id)}`, 'DELETE'),
-  resetAllLogs: () => request<{ success: boolean }>('/api/account/reset-logs', 'POST', {}),
-  deleteAccount: (currentPassword: string) => request<{ success: boolean }>('/api/account/delete', 'POST', { currentPassword }),
+  getCustomFoods: () => request<{ foods: CustomFoodRecord[] }>('/api/profile?resource=custom-food', 'GET'),
+  createCustomFood: (food: CustomFoodInput) => request<{ food: CustomFoodRecord }>('/api/profile?resource=custom-food', 'POST', food),
+  deleteCustomFood: (id: string) => request<{ success: boolean }>(`/api/profile?resource=custom-food&id=${encodeURIComponent(id)}`, 'DELETE'),
+  resetAllLogs: () => request<{ success: boolean }>('/api/account?action=reset-logs', 'POST', {}),
+  deleteAccount: (currentPassword: string) => request<{ success: boolean }>('/api/account?action=delete-account', 'POST', { currentPassword }),
 };

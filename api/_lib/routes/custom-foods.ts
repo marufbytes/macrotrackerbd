@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { prisma } from './_lib/prisma.js';
-import { HttpError, handleError, methodNotAllowed, num, requireUserId } from './_lib/auth.js';
+import { prisma } from '../prisma.js';
+import { HttpError, handleError, methodNotAllowed, num, requireUserId } from '../auth.js';
 
 const first = (value: unknown) => Array.isArray(value) ? value[0] : value;
 

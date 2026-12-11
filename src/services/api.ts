@@ -5,6 +5,8 @@ export interface AuthUser {
   id: string;
   name: string;
   email: string;
+  avatarUrl?: string | null;
+  coverUrl?: string | null;
 }
 
 export interface ServerProfile {
@@ -67,6 +69,20 @@ export interface RecipeIngredient {
   fat: number;
 }
 
+export interface CustomFoodRecord {
+  id: string;
+  name: string;
+  servingLabel: string;
+  servingGrams: number;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  createdAt: string;
+}
+
+export type CustomFoodInput = Omit<CustomFoodRecord, 'id' | 'createdAt'>;
+
 export interface Recipe {
   id: string;
   name: string;
@@ -95,6 +111,16 @@ export interface MealSuggestion {
   meals: { name: string; description: string; calories: number; protein: number; costBdt: number; ingredients: string[] }[];
   bazarChecklist: { item: string; quantity: string; costBdt: number }[];
   note: string;
+}
+
+export interface MacroMealSuggestion {
+  name: string;
+  portion: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  mealType: string;
 }
 
 export interface WeeklyCoach {
@@ -187,8 +213,10 @@ export const api = {
   login: (email: string, password: string) =>
     request<{ token: string; user: AuthUser }>('/api/auth/login', 'POST', { email, password }),
 
-  getProfile: () => request<{ profile: ServerProfile | null }>('/api/profile'),
+  getProfile: () => request<{ profile: ServerProfile | null; user?: Pick<AuthUser, 'avatarUrl' | 'coverUrl'> | null }>('/api/profile'),
   saveProfile: (profile: ServerProfile) => request<{ profile: ServerProfile }>('/api/profile', 'PUT', profile),
+  saveProfilePhotos: (photos: { avatarUrl?: string | null; coverUrl?: string | null }) =>
+    request<{ user: Pick<AuthUser, 'avatarUrl' | 'coverUrl'> }>('/api/profile', 'PUT', photos),
 
   getLog: (date: string) => request<{ log: ServerLog }>(`/api/logs?date=${encodeURIComponent(date)}`),
   addMeal: (date: string, meal: Omit<ServerMealItem, 'id'>) =>
@@ -205,6 +233,8 @@ export const api = {
 
   suggestMeal: (payload: { remainingCalories: number; remainingProtein: number; budgetBdt: number }) =>
     request<MealSuggestion>('/api/ai/suggest-meal', 'POST', payload),
+  suggestMealByMacros: (payload: { mode: 'remaining-macros'; date: string; remainingCalories: number; remainingProtein: number; remainingCarbs: number; remainingFat: number }) =>
+    request<{ meals: MacroMealSuggestion[] }>('/api/ai/suggest-meal', 'POST', payload),
   weeklyCoach: (today: string) => request<WeeklyCoach>(`/api/ai/weekly-coach?today=${encodeURIComponent(today)}`),
 
   getProgress: () => request<ProgressData>(`/api/progress?today=${encodeURIComponent(localToday())}`),
@@ -214,4 +244,9 @@ export const api = {
   saveRecipe: (r: { name: string; servings: number; ingredients: RecipeIngredient[] }) =>
     request<{ recipe: Recipe }>('/api/recipes', 'POST', r),
   deleteRecipe: (id: string) => request<{ success: boolean }>(`/api/recipes?id=${encodeURIComponent(id)}`, 'DELETE'),
+  getCustomFoods: () => request<{ foods: CustomFoodRecord[] }>('/api/custom-foods'),
+  createCustomFood: (food: CustomFoodInput) => request<{ food: CustomFoodRecord }>('/api/custom-foods', 'POST', food),
+  deleteCustomFood: (id: string) => request<{ success: boolean }>(`/api/custom-foods?id=${encodeURIComponent(id)}`, 'DELETE'),
+  resetAllLogs: () => request<{ success: boolean }>('/api/account/reset-logs', 'POST', {}),
+  deleteAccount: (currentPassword: string) => request<{ success: boolean }>('/api/account/delete', 'POST', { currentPassword }),
 };

@@ -21,7 +21,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const user = await prisma.user.create({
       data: { name: name.trim(), email: normalizedEmail, password: await bcrypt.hash(password, 10) },
-      select: { id: true, name: true, email: true },
+      select: { id: true, name: true, email: true, avatarUrl: true, coverUrl: true },
     });
     return res.status(201).json({ token: signToken(user.id), user });
   } catch (err) {

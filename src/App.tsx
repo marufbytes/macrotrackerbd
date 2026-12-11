@@ -3,11 +3,12 @@ import { Apple, BarChart3, BookOpen, CalendarDays, Coffee, Copy, Loader2, Moon, 
 import type { LucideIcon } from 'lucide-react';
 import type { Food, MealKey, MealLog, UserProfile } from './types';
 import { useLocalStorage } from './hooks/useLocalStorage';
-import { calcMetrics, getHeightCm, getWeightKg } from './utils/health';
+import { calcMetrics, getHeightCm, getWeightKg, GOALS } from './utils/health';
 import { dayTotals, emptyMealLog, sumTotals, todayKey } from './utils/nutrition';
 import { fromServerLog, fromServerProfile, isValidProfile, toServerProfile } from './utils/serverMapping';
-import { UNAUTHORIZED_EVENT, api, clearSession, getStoredUser, saveSession } from './services/api';
+import { UNAUTHORIZED_EVENT, api, clearSession, getStoredUser, getToken, saveSession } from './services/api';
 import type { AuthUser } from './services/api';
+import type { CustomFoodRecord, MacroMealSuggestion, ProgressData } from './services/api';
 import Header from './components/Header';
 import ProfileModal from './components/ProfileModal';
 import ChangePasswordModal from './components/ChangePasswordModal';
@@ -22,6 +23,8 @@ import AuthModal from './components/AuthModal';
 import ProgressView from './components/ProgressView';
 import AiQuickLogInline from './components/AiQuickLog';
 import RecipesModal from './components/RecipesModal';
+import { createDemoShowcase, demoProgressData } from './utils/demoData';
+import type { DemoShowcase } from './utils/demoData';
 
 const DEFAULT_PROFILE: UserProfile = {
   age: 28,
@@ -56,6 +59,20 @@ type Tab = 'tracker' | 'progress';
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong');
 
+const customRecordToFood = (record: CustomFoodRecord): Food => ({
+  id: record.id,
+  name: record.name,
+  category: 'Custom foods',
+  servingSize: record.servingLabel,
+  servingWeightGrams: record.servingGrams,
+  unit: /ml/i.test(record.servingLabel) ? 'ml' : 'g',
+  calories: record.calories,
+  protein: record.protein,
+  carbs: record.carbs,
+  fat: record.fat,
+  source: 'custom',
+});
+
 /** The calendar day before a YYYY-MM-DD key (local time, DST-safe). */
 const previousDay = (key: string): string => {
   const [y, m, d] = key.split('-').map(Number);
@@ -76,9 +93,14 @@ export default function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [syncError, setSyncError] = useState('');
 
-  // Guest data lives in memory only (nothing is saved); account data comes from the server.
+  // Guest logs are ephemeral except for explicit demo/custom-food data; account data comes from the server.
   const [guestProfile, setGuestProfile] = useState<UserProfile>(DEFAULT_PROFILE);
+  const [guestAvatarUrl, setGuestAvatarUrl] = useLocalStorage<string | null>('mt_guest_avatar', null);
+  const [guestCoverUrl, setGuestCoverUrl] = useLocalStorage<string | null>('mt_guest_cover', null);
   const [guestDay, setGuestDay] = useState<DayState>(() => freshDay());
+  const [demoShowcase, setDemoShowcase] = useLocalStorage<DemoShowcase | null>('mt_demo_showcase', null);
+  const [guestCustomFoods, setGuestCustomFoods] = useLocalStorage<Food[]>('mt_guest_custom_foods', []);
+  const [accountCustomFoods, setAccountCustomFoods] = useState<Food[]>([]);
   const [guestPromptOpen, setGuestPromptOpen] = useState(false);
   const [accountProfile, setAccountProfile] = useState<UserProfile>(DEFAULT_PROFILE);
   const [profileReady, setProfileReady] = useState(false);
@@ -94,9 +116,24 @@ export default function App() {
 
   const profile = user ? accountProfile : guestProfile;
   const setProfile = user ? setAccountProfile : setGuestProfile;
-  const rawDay = user ? serverDay : guestDay;
+  const demoActive = !user && demoShowcase !== null;
+  const rawDay = user
+    ? serverDay
+    : demoActive
+      ? demoShowcase.days.find((entry) => entry.date === selectedDate) ?? freshDay(selectedDate)
+      : guestDay;
   const day = { ...rawDay, meals: { ...emptyMealLog(), ...rawDay.meals } };
-  const setDay = user ? setServerDay : setGuestDay;
+  const setDay = (update: (current: DayState) => DayState) => {
+    if (user) { setServerDay(update); return; }
+    if (!demoActive || !demoShowcase) { setGuestDay(update); return; }
+    setDemoShowcase((current) => {
+      if (!current) return current;
+      const previous = current.days.find((entry) => entry.date === selectedDate) ?? freshDay(selectedDate);
+      const updated = update(previous);
+      return { ...current, days: [...current.days.filter((entry) => entry.date !== selectedDate), updated].sort((a, b) => a.date.localeCompare(b.date)) };
+    });
+  };
+  const customFoods = user ? accountCustomFoods : guestCustomFoods;
 
   const lastSyncedProfile = useRef('');
   const pendingIds = useRef(new Map<string, Promise<string>>());
@@ -109,6 +146,7 @@ export default function App() {
     () => MEAL_SLOTS.map((s) => ({ name: s.label, calories: Math.round(sumTotals(day.meals[s.key]).calories) })),
     [day.meals],
   );
+  const demoCharts = useMemo<ProgressData | null>(() => demoShowcase ? demoProgressData(demoShowcase) : null, [demoShowcase]);
 
   // Guest mode: start a clean log automatically when the date changes.
   useEffect(() => {
@@ -133,6 +171,8 @@ export default function App() {
   }, [logout]);
 
   const handleAuthenticated = (token: string, u: AuthUser) => {
+    setDemoShowcase(null);
+    setGuestDay(freshDay());
     saveSession(token, u);
     setSelectedDate(todayKey());
     setUser(u);
@@ -147,8 +187,15 @@ export default function App() {
     setProfileReady(false);
     api
       .getProfile()
-      .then(({ profile: sp }) => {
+      .then(({ profile: sp, user: profileUser }) => {
         if (cancelled) return;
+        if (profileUser) setUser((current) => {
+          if (!current) return current;
+          const enriched = { ...current, ...profileUser };
+          const token = getToken();
+          if (token) saveSession(token, enriched);
+          return enriched;
+        });
         const next = sp ? fromServerProfile(sp, guestProfile) : guestProfile;
         lastSyncedProfile.current = JSON.stringify(next);
         setAccountProfile(next);
@@ -201,6 +248,15 @@ export default function App() {
     };
   }, [user, selectedDate, reloadTick]);
 
+  useEffect(() => {
+    if (!user) { setAccountCustomFoods([]); return; }
+    let cancelled = false;
+    api.getCustomFoods()
+      .then(({ foods }) => !cancelled && setAccountCustomFoods(foods.map(customRecordToFood)))
+      .catch((error) => !cancelled && setSyncError(errMsg(error)));
+    return () => { cancelled = true; };
+  }, [user?.id]);
+
   const mealCount = MEAL_SLOTS.reduce((n, s) => n + day.meals[s.key].length, 0);
 
   // Logging streak (debounced so it follows meals being added/removed once they are saved).
@@ -231,6 +287,120 @@ export default function App() {
     (patch: Partial<UserProfile>) => setProfile((p) => ({ ...p, ...patch })),
     [setProfile],
   );
+
+  const updateProfilePhoto = async (kind: 'avatarUrl' | 'coverUrl', value: string | null) => {
+    if (!user) {
+      if (kind === 'avatarUrl') setGuestAvatarUrl(value);
+      else setGuestCoverUrl(value);
+      return;
+    }
+    const updated = await api.saveProfilePhotos({ [kind]: value });
+    setUser((current) => {
+      if (!current) return current;
+      const enriched = { ...current, ...updated.user };
+      const token = getToken();
+      if (token) saveSession(token, enriched);
+      return enriched;
+    });
+  };
+
+  const exploreDemo = () => {
+    if (user) return;
+    const showcase = createDemoShowcase(getWeightKg(guestProfile));
+    setDemoShowcase(showcase);
+    setGuestDay(showcase.days[showcase.days.length - 1] ?? freshDay());
+    setSelectedDate(todayKey());
+    setTab('tracker');
+    setAuthOpen(false);
+  };
+
+  const clearDemo = () => {
+    setDemoShowcase(null);
+    setGuestDay(freshDay());
+    setSelectedDate(todayKey());
+  };
+
+  const createCustomFood = async (food: Omit<Food, 'id' | 'category' | 'source'>) => {
+    if (user) {
+      const { food: saved } = await api.createCustomFood({
+        name: food.name, servingLabel: food.servingSize, servingGrams: food.servingWeightGrams,
+        calories: food.calories, protein: food.protein, carbs: food.carbs, fat: food.fat,
+      });
+      setAccountCustomFoods((items) => [customRecordToFood(saved), ...items]);
+      return;
+    }
+    const localFood: Food = { ...food, id: `custom_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, category: 'Custom foods', source: 'custom' };
+    setGuestCustomFoods((items) => [localFood, ...items]);
+  };
+
+  const logSuggestedMeal = (suggestion: MacroMealSuggestion) => {
+    const mealTypes: MealKey[] = ['breakfast', 'lunch', 'dinner', 'snacks', 'snacks_night'];
+    const slot = mealTypes.includes(suggestion.mealType as MealKey) ? suggestion.mealType as MealKey : 'snacks';
+    const food: Food = {
+      id: `suggested_${Date.now()}`,
+      name: suggestion.name,
+      category: 'AI meal ideas',
+      servingSize: suggestion.portion,
+      servingWeightGrams: 100,
+      calories: suggestion.calories,
+      protein: suggestion.protein,
+      carbs: suggestion.carbs,
+      fat: suggestion.fat,
+      source: 'suggested',
+    };
+    const logId = `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    setDay((current) => ({ ...current, meals: { ...current.meals, [slot]: [...current.meals[slot], { logId, food, servings: 1 }] } }));
+    setMealCollapseTick((n) => n + 1);
+    if (!user) return;
+    const saved = api.addMeal(selectedDate, {
+      mealType: slot,
+      foodName: `${suggestion.name} [suggested:${suggestion.portion}]`,
+      calories: suggestion.calories,
+      protein: suggestion.protein,
+      carbs: suggestion.carbs,
+      fat: suggestion.fat,
+      quantity: 1,
+    }).then(({ log }) => log.meals[log.meals.length - 1].id);
+    pendingIds.current.set(logId, saved);
+    saved.then((realId) => {
+      pendingIds.current.delete(logId);
+      setServerDay((current) => current.date !== selectedDate ? current : { ...current, meals: { ...current.meals, [slot]: current.meals[slot].map((item) => item.logId === logId ? { ...item, logId: realId } : item) } });
+    }).catch(syncFailed);
+  };
+
+  const deleteCustomFood = async (id: string) => {
+    if (user) {
+      await api.deleteCustomFood(id);
+      setAccountCustomFoods((items) => items.filter((food) => food.id !== id));
+      return;
+    }
+    setGuestCustomFoods((items) => items.filter((food) => food.id !== id));
+  };
+
+  const resetAllLogs = async () => {
+    await api.resetAllLogs();
+    setServerDay(freshDay(selectedDate));
+    setStreak(0);
+    setReloadTick((tick) => tick + 1);
+  };
+
+  const deleteAccount = async (currentPassword: string) => {
+    await api.deleteAccount(currentPassword);
+    setProfileOpen(false);
+    setChangePasswordOpen(false);
+    logout();
+  };
+
+  const clearGuestData = async () => {
+    setGuestProfile(DEFAULT_PROFILE);
+    setGuestDay(freshDay());
+    setDemoShowcase(null);
+    setGuestCustomFoods([]);
+    setGuestAvatarUrl(null);
+    setGuestCoverUrl(null);
+    setSelectedDate(todayKey());
+    sessionStorage.removeItem('guest_login_prompt_shown');
+  };
 
   /** Resolve a temporary client id to the persisted meal id. */
   const resolveId = (logId: string): Promise<string> => pendingIds.current.get(logId) ?? Promise.resolve(logId);
@@ -318,7 +488,7 @@ export default function App() {
 
   const clearDay = () => {
     if (!user) {
-      setGuestDay(freshDay());
+      setDay(() => freshDay(selectedDate));
       return;
     }
     if (!window.confirm(`Clear all meals and water for ${selectedDate}?`)) return;
@@ -381,11 +551,12 @@ export default function App() {
           user={user}
           onLoginClick={openAuth}
           onLogout={logout}
-          streak={streak}
+          streak={demoActive ? demoShowcase?.days.length ?? 0 : streak}
+          demoMode={demoActive}
         />
 
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="print-hidden mb-6 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
                 <button className={tabCls('tracker')} onClick={() => setTab('tracker')}>
                   <Utensils className="h-4 w-4" /> Tracker
@@ -443,8 +614,21 @@ export default function App() {
             )}
           </div>
 
+          {tab === 'tracker' && !user && demoActive && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+              <p className="text-sm font-bold text-emerald-800 dark:text-emerald-300">Viewing Demo Data <span className="ml-1 text-xs font-medium text-emerald-700/80 dark:text-emerald-300/80">· Sample logs are saved on this device</span></p>
+              <button onClick={clearDemo} className="rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/30 dark:text-emerald-300 dark:hover:bg-emerald-500/10">Clear Demo Data</button>
+            </div>
+          )}
+          {tab === 'tracker' && !user && !demoActive && mealCount === 0 && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-sky-50 p-4 dark:border-emerald-500/20 dark:from-emerald-500/10 dark:to-sky-500/10 sm:px-5">
+              <div><p className="font-bold">Explore with Demo Data</p><p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">Preview full charts &amp; meal logs without signing up</p></div>
+              <button onClick={exploreDemo} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-500">Explore with Demo Data</button>
+            </div>
+          )}
+
           {syncError && (
-            <div className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
+            <div className="print-hidden mb-4 flex items-center justify-between gap-3 rounded-xl bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
               <span>{syncError}</span>
               <button onClick={() => setSyncError('')} className="text-xs underline">
                 Dismiss
@@ -454,7 +638,7 @@ export default function App() {
 
           {tab === 'progress' ? (
             <ProgressView
-              loggedIn={!!user}
+              loggedIn={!!user || demoActive}
               isDark={isDark}
               targetCalories={metrics.targetCalories}
               macroTargets={metrics.macros}
@@ -464,11 +648,16 @@ export default function App() {
                 gender: profile.gender,
                 heightCm: getHeightCm(profile),
                 weightKg: getWeightKg(profile),
-                goal: profile.goal,
+                bmi: metrics.bmi,
+                bmr: metrics.bmr,
+                tdee: metrics.tdee,
+                goal: GOALS.find((goal) => goal.value === profile.goal)?.label ?? profile.goal,
                 targetCalories: metrics.targetCalories,
                 macroTargets: metrics.macros,
               }}
               onLoginClick={openAuth}
+              demoData={demoActive ? demoCharts : null}
+              refreshKey={reloadTick}
             />
           ) : (
             <div className={`space-y-6 transition-opacity ${dayLoading ? 'opacity-60' : ''}`}>
@@ -501,6 +690,13 @@ export default function App() {
                     date={selectedDate}
                     onLoginClick={openAuth}
                     onLogged={() => setReloadTick((n) => n + 1)}
+                    remaining={{
+                      calories: Math.max(0, Math.round(metrics.targetCalories - totals.calories)),
+                      protein: Math.max(0, Math.round(metrics.macros.protein - totals.protein)),
+                      carbs: Math.max(0, Math.round(metrics.macros.carbs - totals.carbs)),
+                      fat: Math.max(0, Math.round(metrics.macros.fat - totals.fat)),
+                    }}
+                    onLogSuggestion={logSuggestedMeal}
                   />
                   <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-3">
                   {MEAL_SLOTS.slice(0, 3).map((s) => (
@@ -526,7 +722,7 @@ export default function App() {
           )}
         </main>
 
-        <FoodSearchModal open={modalMeal !== null} mealLabel={modalLabel} onClose={closeModal} onSelect={stageFood} staged={stagedFoods} onStage={stageFood} onSetQuantity={(id, quantity) => setStagedFoods((items) => quantity <= 0 ? items.filter((item) => item.food.id !== id) : items.map((item) => item.food.id === id ? { ...item, quantity } : item))} onCommit={addFood} totalCalories={stagedFoods.reduce((sum, item) => sum + item.food.calories * item.quantity, 0)} />
+        <FoodSearchModal open={modalMeal !== null} mealLabel={modalLabel} onClose={closeModal} onSelect={stageFood} staged={stagedFoods} onStage={stageFood} onSetQuantity={(id, quantity) => setStagedFoods((items) => quantity <= 0 ? items.filter((item) => item.food.id !== id) : items.map((item) => item.food.id === id ? { ...item, quantity } : item))} onCommit={addFood} totalCalories={stagedFoods.reduce((sum, item) => sum + item.food.calories * item.quantity, 0)} customFoods={customFoods} onCreateCustomFood={createCustomFood} onDeleteCustomFood={deleteCustomFood} />
         {guestPromptOpen && (
           <GuestPrompt
             onLogin={() => {
@@ -537,7 +733,7 @@ export default function App() {
           />
         )}
         {profileOpen && (
-          <ProfileModal profile={profile} name={user?.name ?? 'Guest'} email={user?.email} onSave={updateProfile} onClose={() => setProfileOpen(false)} onChangePassword={() => setChangePasswordOpen(true)} />
+          <ProfileModal profile={profile} name={user?.name ?? 'Guest'} email={user?.email} avatarUrl={user ? user.avatarUrl ?? null : guestAvatarUrl} coverUrl={user ? user.coverUrl ?? null : guestCoverUrl} onPhotoChange={updateProfilePhoto} onSave={updateProfile} onClose={() => setProfileOpen(false)} onChangePassword={() => setChangePasswordOpen(true)} onResetLogs={resetAllLogs} onDeleteAccount={deleteAccount} onClearLocalData={clearGuestData} />
         )}
         {changePasswordOpen && user && <ChangePasswordModal email={user.email} onClose={() => setChangePasswordOpen(false)} />}
         <RecipesModal
@@ -546,7 +742,7 @@ export default function App() {
           onClose={() => setRecipesOpen(false)}
           onLogged={() => setReloadTick((n) => n + 1)}
         />
-        <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} onAuthenticated={handleAuthenticated} />
+        <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} onAuthenticated={handleAuthenticated} onExploreDemo={exploreDemo} />
       </div>
     </div>
   );

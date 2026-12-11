@@ -6,6 +6,9 @@ export interface ReportProfile {
   gender: string;
   heightCm: number;
   weightKg: number;
+  bmi: number;
+  bmr: number;
+  tdee: number;
   goal: string;
   targetCalories: number;
   macroTargets: { protein: number; carbs: number; fat: number };

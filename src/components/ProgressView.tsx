@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, FileDown, Loader2, LogIn, Scale, PieChart as PieIcon } from 'lucide-react';
+import { Activity, Download, LogIn, Printer, Scale, PieChart as PieIcon } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -18,8 +18,8 @@ import { api } from '../services/api';
 import type { ProgressData } from '../services/api';
 import type { MacroTargets } from '../types';
 import AiInsights from './AiInsights';
-import { exportReportPdf } from '../utils/pdfReport';
 import type { ReportProfile } from '../utils/pdfReport';
+import { create30DayRows, downloadProgressCsv } from '../utils/progressExport';
 
 interface Props {
   loggedIn: boolean;
@@ -28,6 +28,8 @@ interface Props {
   macroTargets: MacroTargets;
   report: ReportProfile;
   onLoginClick: () => void;
+  demoData?: ProgressData | null;
+  refreshKey?: number;
 }
 
 const card = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900';
@@ -46,15 +48,24 @@ const last30Keys = (): string[] =>
     return keyOf(d);
   });
 
-export default function ProgressView({ loggedIn, isDark, targetCalories, macroTargets, report, onLoginClick }: Props) {
-  const [exporting, setExporting] = useState(false);
+export default function ProgressView({ loggedIn, isDark, targetCalories, macroTargets, report, onLoginClick, demoData = null, refreshKey = 0 }: Props) {
   const [exportError, setExportError] = useState('');
   const [data, setData] = useState<ProgressData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!loggedIn) return;
+    if (demoData) {
+      setData(demoData);
+      setLoading(false);
+      setError('');
+      return;
+    }
+    if (!loggedIn) {
+      setData(null);
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     setLoading(true);
     setError('');
@@ -66,7 +77,7 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
     return () => {
       cancelled = true;
     };
-  }, [loggedIn]);
+  }, [loggedIn, demoData, refreshKey]);
 
   const tooltipStyle = {
     backgroundColor: isDark ? '#1e293b' : '#ffffff',
@@ -105,6 +116,7 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
       ],
     };
   }, [data, macroTargets]);
+  const reportRows = useMemo(() => data ? create30DayRows(data, targetCalories) : [], [data, targetCalories]);
 
   if (!loggedIn) {
     return (
@@ -134,28 +146,12 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-end gap-3">
+    <div>
+    <div className="space-y-6 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-bold">30-Day Progress Report</h2>
         {exportError && <span className="text-xs font-semibold text-rose-500">{exportError}</span>}
-        <button
-          disabled={!data || exporting}
-          onClick={async () => {
-            if (!data) return;
-            setExporting(true);
-            setExportError('');
-            try {
-              await exportReportPdf(data, report);
-            } catch {
-              setExportError('Could not create the PDF. Please try again.');
-            } finally {
-              setExporting(false);
-            }
-          }}
-          className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-        >
-          {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4 text-indigo-500" />}
-          Export 30-Day PDF
-        </button>
+        <div className="flex flex-wrap items-center gap-2"><span className="mr-1 text-xs font-semibold text-slate-500">Export Report</span><button disabled={!data} onClick={() => { if (!data) return; setExportError(''); try { downloadProgressCsv(reportRows); } catch { setExportError('Could not download the CSV.'); } }} className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"><Download className="h-4 w-4 text-indigo-500"/>Download CSV</button><button disabled={!data} onClick={() => window.print()} className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"><Printer className="h-4 w-4"/>Print / Save PDF</button></div>
       </div>
       <div className={card}>
         <h3 className={title}>
@@ -298,6 +294,13 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
       </div>
 
       <AiInsights targetCalories={targetCalories} macroTargets={macroTargets} today={keyOf(new Date())} />
+    </div>
+    <section className="print-only hidden bg-white p-6 text-slate-900">
+      <div className="border-b-2 border-emerald-500 pb-4"><p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-600">MacroTracker BD</p><h1 className="mt-1 text-2xl font-extrabold">30-Day Diet &amp; Progress Report</h1><p className="mt-1 text-sm text-slate-500">{report.name || 'Guest'} · {reportRows[0]?.date} to {reportRows[reportRows.length - 1]?.date}</p></div>
+      <div className="my-4 grid grid-cols-5 gap-3">{[{ label: 'BMI', value: report.bmi.toFixed(1) }, { label: 'BMR', value: `${report.bmr} kcal/day` }, { label: 'TDEE', value: `${report.tdee} kcal/day` }, { label: 'Goal', value: report.goal }, { label: 'Daily Target', value: `${report.targetCalories} kcal` }].map((metric) => <div key={metric.label} className="rounded border border-slate-200 p-2"><p className="text-[9px] font-bold uppercase text-slate-500">{metric.label}</p><p className="mt-1 text-sm font-bold">{metric.value}</p></div>)}</div>
+      <table className="w-full border-collapse text-[9px]"><thead><tr className="bg-slate-100">{['Date', 'Calories kcal', 'Target kcal', 'Protein g', 'Carbs g', 'Fat g', 'Water L', 'Weight kg'].map((heading) => <th key={heading} className="border border-slate-300 px-2 py-1.5 text-left">{heading}</th>)}</tr></thead><tbody>{reportRows.map((row) => <tr key={row.date}>{[row.date, row.calories, row.target, row.protein, row.carbs, row.fat, row.waterLiters.toFixed(2), row.weightKg ?? '—'].map((value, index) => <td key={index} className="border border-slate-300 px-2 py-1">{value}</td>)}</tr>)}</tbody></table>
+      <p className="mt-3 text-[9px] text-slate-500">Generated by MacroTracker BD · Nutrition figures are estimates based on logged meals.</p>
+    </section>
     </div>
   );
 }

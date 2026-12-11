@@ -12,7 +12,7 @@ export interface Food {
   carbs: number;
   fat: number;
   /** Set for items fetched from Open Food Facts */
-  source?: 'local' | 'openfoodfacts';
+  source?: 'local' | 'openfoodfacts' | 'custom' | 'suggested';
 }
 
 export type MealKey = 'breakfast' | 'lunch' | 'dinner' | 'snacks' | 'snacks_night';

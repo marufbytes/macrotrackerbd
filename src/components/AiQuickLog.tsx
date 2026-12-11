@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
-import { Camera, Check, Loader2, Sparkles, Trash2, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Camera, Check, Loader2, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { api } from '../services/api';
-import type { AiParsedItem } from '../services/api';
+import type { AiParsedItem, MacroMealSuggestion } from '../services/api';
 
 interface Props {
   loggedIn: boolean;
@@ -9,6 +9,8 @@ interface Props {
   onLoginClick: () => void;
   /** Called after items have been saved so the day can be reloaded. */
   onLogged: () => void;
+  remaining: { calories: number; protein: number; carbs: number; fat: number };
+  onLogSuggestion: (suggestion: MacroMealSuggestion) => void;
 }
 
 interface DraftItem extends AiParsedItem {
@@ -57,7 +59,7 @@ const cleanFoodName = (name: string) => name.replace(/\s*\([^)]*\)\s*$/, '').tri
 
 let keySeq = 0;
 
-export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: Props) {
+export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged, remaining, onLogSuggestion }: Props) {
   const [text, setText] = useState('');
   const [defaultMeal, setDefaultMeal] = useState('auto');
   const [image, setImage] = useState<string | null>(null);
@@ -65,9 +67,30 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
   const [parsing, setParsing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [suggestions, setSuggestions] = useState<MacroMealSuggestion[]>([]);
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestionError, setSuggestionError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
-  if (!loggedIn) return <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><h3 className="font-bold">Quick Add with Gemini</h3><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Login to use AI logging.</p><button onClick={onLoginClick} className="mt-2 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white">Log in</button></section>;
+  useEffect(() => {
+    setSuggestions([]);
+    setSuggestionError('');
+  }, [date, remaining.calories, remaining.protein, remaining.carbs, remaining.fat]);
+
+  const suggestMeals = async () => {
+    if (!loggedIn) { onLoginClick(); return; }
+    setSuggesting(true);
+    setSuggestionError('');
+    try {
+      const result = await api.suggestMealByMacros({ mode: 'remaining-macros', date, remainingCalories: remaining.calories, remainingProtein: remaining.protein, remainingCarbs: remaining.carbs, remainingFat: remaining.fat });
+      setSuggestions(result.meals);
+      if (result.meals.length === 0) setSuggestionError('No ideas came back. Try again in a moment.');
+    } catch (e) {
+      setSuggestionError(e instanceof Error ? e.message : 'Could not suggest meals.');
+    } finally { setSuggesting(false); }
+  };
+
+  if (!loggedIn) return <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">Quick Add with Gemini</h3><button onClick={suggestMeals} className="flex items-center gap-1.5 rounded-xl border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-700 dark:border-emerald-500/30 dark:text-emerald-300"><Sparkles className="h-4 w-4"/>Suggest Meal</button></div><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Log in to use AI meal suggestions and quick logging.</p><button onClick={onLoginClick} className="mt-2 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white">Log in</button></section>;
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -180,7 +203,7 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <h3 className="flex items-center gap-2 font-bold"><Sparkles className="h-4 w-4 text-indigo-500" /> Quick Add with Gemini</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 font-bold"><Sparkles className="h-4 w-4 text-indigo-500" /> Quick Add with Gemini</h3><button onClick={suggestMeals} disabled={suggesting} className="flex items-center gap-1.5 rounded-xl border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-500/30 dark:text-emerald-300 dark:hover:bg-emerald-500/10">{suggesting ? <Loader2 className="h-4 w-4 animate-spin"/> : <Sparkles className="h-4 w-4"/>} Suggest Meal</button></div>
       <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
         e.g. &quot;2 cup bhaat, 1 piece rui mach, r dal&quot;, or upload a photo of your plate.
       </p>
@@ -229,6 +252,9 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged }: P
           </button>
         </div>
       </div>
+
+      {suggestionError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">{suggestionError}</p>}
+      {suggestions.length > 0 && <div className="mt-4 grid gap-2 md:grid-cols-3">{suggestions.map((suggestion, index) => <article key={`${suggestion.name}-${index}`} className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-500/20 dark:bg-emerald-500/5"><div className="flex items-start justify-between gap-2"><h4 className="text-sm font-bold">{suggestion.name}</h4><span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold capitalize text-slate-600 dark:bg-slate-800 dark:text-slate-300">{MEAL_OPTIONS.find((meal) => meal.value === suggestion.mealType)?.label ?? 'Snacks'}</span></div><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{suggestion.portion}</p><p className="mt-2 text-xs font-semibold text-slate-700 dark:text-slate-300">{suggestion.calories} kcal · P {suggestion.protein}g · C {suggestion.carbs}g · F {suggestion.fat}g</p><button onClick={() => onLogSuggestion(suggestion)} className="mt-3 flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500"><Plus className="h-3.5 w-3.5"/>Log Meal</button></article>)}</div>}
 
       {image && (
         <div className="mt-3 flex items-center gap-3">

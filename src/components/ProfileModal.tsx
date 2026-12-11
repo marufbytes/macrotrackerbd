@@ -1,32 +1,87 @@
-import { useEffect, useState } from 'react';
-import { Activity, BadgeCheck, Cake, Flame, Mars, Ruler, Scale, Target, User, Venus, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Activity, BadgeCheck, Cake, Camera, Flame, Mars, Ruler, Scale, Target, UserRound, Venus, X } from 'lucide-react';
 import type { UserProfile } from '../types';
 import { ACTIVITY_LEVELS, calcMetrics, getHeightCm, getWeightKg, GOALS } from '../utils/health';
+import { compressImage } from '../utils/imageCompress';
 import ProfileForm from './ProfileForm';
 
 interface Props {
   profile: UserProfile;
   name: string;
   email?: string;
+  avatarUrl: string | null;
+  coverUrl: string | null;
+  onPhotoChange: (kind: 'avatarUrl' | 'coverUrl', value: string | null) => Promise<void>;
   onSave: (profile: UserProfile) => void;
   onClose: () => void;
   onChangePassword: () => void;
+  onResetLogs: () => Promise<void>;
+  onDeleteAccount: (currentPassword: string) => Promise<void>;
+  onClearLocalData: () => Promise<void>;
 }
 
-export default function ProfileModal({ profile, name, email, onSave, onClose, onChangePassword }: Props) {
+export default function ProfileModal({ profile, name, email, avatarUrl, coverUrl, onPhotoChange, onSave, onClose, onChangePassword, onResetLogs, onDeleteAccount, onClearLocalData }: Props) {
   const [draft, setDraft] = useState(profile);
   const [editing, setEditing] = useState(false);
+  const [avatar, setAvatar] = useState(avatarUrl);
+  const [cover, setCover] = useState(coverUrl);
+  const [photoError, setPhotoError] = useState('');
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<'reset' | 'delete' | 'clear-local' | null>(null);
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [actionBusy, setActionBusy] = useState(false);
+  const avatarInput = useRef<HTMLInputElement>(null);
+  const coverInput = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
   }, [onClose]);
+  useEffect(() => setAvatar(avatarUrl), [avatarUrl]);
+  useEffect(() => setCover(coverUrl), [coverUrl]);
+
   const metrics = calcMetrics(profile);
   const goal = GOALS.find((g) => g.value === profile.goal)?.label ?? 'Maintain';
   const activity = ACTIVITY_LEVELS.find((a) => a.value === profile.activityLevel)?.label ?? 'Moderate';
   const closeEdit = () => { setDraft(profile); setEditing(false); };
   const save = () => { onSave(draft); setEditing(false); };
+  const choosePhoto = async (kind: 'avatarUrl' | 'coverUrl', file?: File) => {
+    if (!file) return;
+    setPhotoError('');
+    setPhotoBusy(true);
+    try {
+      const [width, height] = kind === 'avatarUrl' ? [256, 256] : [1200, 400];
+      const compressed = await compressImage(file, width, height);
+      if (kind === 'avatarUrl') setAvatar(compressed); else setCover(compressed);
+      await onPhotoChange(kind, compressed);
+    } catch (error) {
+      setPhotoError(error instanceof Error ? error.message : 'Could not save this photo.');
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+  const removePhoto = async (kind: 'avatarUrl' | 'coverUrl') => {
+    setPhotoError('');
+    if (kind === 'avatarUrl') setAvatar(null); else setCover(null);
+    try { await onPhotoChange(kind, null); }
+    catch (error) { setPhotoError(error instanceof Error ? error.message : 'Could not remove this photo.'); }
+  };
+  const runDataAction = async () => {
+    setActionError('');
+    setActionBusy(true);
+    try {
+      if (confirmAction === 'reset') await onResetLogs();
+      else if (confirmAction === 'delete') await onDeleteAccount(confirmPassword);
+      else if (confirmAction === 'clear-local') await onClearLocalData();
+      setConfirmAction(null);
+      setConfirmPassword('');
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Could not complete this action.');
+    } finally { setActionBusy(false); }
+  };
   const details = [
     { Icon: profile.gender === 'male' ? Mars : Venus, label: 'Gender', value: profile.gender === 'male' ? 'Male' : 'Female' },
     { Icon: Cake, label: 'Age', value: `${profile.age} years` },
@@ -34,19 +89,37 @@ export default function ProfileModal({ profile, name, email, onSave, onClose, on
     { Icon: Target, label: 'Weight Goal', value: goal },
     { Icon: Flame, label: 'Daily Target', value: `${metrics.targetCalories} kcal · P ${metrics.macros.protein}g · C ${metrics.macros.carbs}g · F ${metrics.macros.fat}g` },
   ];
+
   return <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
     <div role="dialog" aria-label="Your Profile" onClick={(e) => e.stopPropagation()} className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 sm:rounded-3xl">
-      <div className="relative h-32 bg-gradient-to-br from-emerald-500 via-sky-500 to-slate-800 sm:h-40"><div className="absolute inset-0 bg-gradient-to-t from-slate-950/30 to-transparent"/><button onClick={onClose} aria-label="Close" className="absolute right-4 top-4 rounded-lg bg-slate-950/20 p-2 text-white hover:bg-slate-950/40"><X className="h-5 w-5"/></button>
-        <div className="absolute -bottom-10 left-6 flex h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-white text-4xl shadow-lg dark:border-slate-900 dark:bg-slate-800">{email ? (profile.gender === 'male' ? '👨🏻' : '👩🏻') : <User className="h-10 w-10 text-slate-500"/>}</div>
+      <div className={`relative h-32 bg-cover bg-center sm:h-40 ${cover ? '' : 'bg-gradient-to-br from-emerald-500 via-sky-500 to-slate-800'}`} style={cover ? { backgroundImage: `url(${cover})` } : undefined}>
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/30 to-transparent" />
+        <button onClick={() => coverInput.current?.click()} disabled={photoBusy} aria-label="Change cover photo" className="absolute bottom-3 right-3 rounded-full border border-white/40 bg-slate-950/45 p-2 text-white shadow transition hover:bg-slate-950/70 disabled:opacity-60"><Camera className="h-4 w-4" /></button>
+        {cover && <button onClick={() => void removePhoto('coverUrl')} aria-label="Remove cover photo" className="absolute bottom-3 right-14 rounded-full bg-slate-950/45 p-2 text-white hover:bg-slate-950/70"><X className="h-4 w-4" /></button>}
+        <button onClick={onClose} aria-label="Close" className="absolute right-4 top-4 rounded-lg bg-slate-950/30 p-2 text-white hover:bg-slate-950/50"><X className="h-5 w-5" /></button>
+        <div className="absolute -bottom-10 left-6 flex h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-white shadow-lg dark:border-slate-900 dark:bg-slate-800">
+          {avatar ? <img src={avatar} alt="Profile avatar" className="h-full w-full rounded-full object-cover" /> : <UserRound className={`h-10 w-10 ${profile.gender === 'male' ? 'text-sky-600' : 'text-fuchsia-500'}`} />}
+          <button onClick={() => avatarInput.current?.click()} disabled={photoBusy} aria-label="Change avatar" className="absolute -bottom-1 -right-1 rounded-full border-2 border-white bg-emerald-600 p-1.5 text-white shadow dark:border-slate-900"><Camera className="h-3 w-3" /></button>
+          {avatar && <button onClick={() => void removePhoto('avatarUrl')} aria-label="Remove avatar" className="absolute -bottom-1 -left-1 rounded-full border-2 border-white bg-slate-700 p-1.5 text-white shadow dark:border-slate-900"><X className="h-3 w-3" /></button>}
+        </div>
+        <input ref={avatarInput} type="file" accept="image/*" className="hidden" onChange={(e) => { void choosePhoto('avatarUrl', e.target.files?.[0]); e.target.value = ''; }} />
+        <input ref={coverInput} type="file" accept="image/*" className="hidden" onChange={(e) => { void choosePhoto('coverUrl', e.target.files?.[0]); e.target.value = ''; }} />
       </div>
       <div className="px-5 pb-6 pt-14 sm:px-7">
-        {editing ? <><h2 className="mb-5 text-xl font-extrabold">Edit Profile</h2><ProfileForm profile={draft} onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}/><div className="mt-6 flex justify-end gap-2"><button onClick={closeEdit} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold dark:border-slate-700">Cancel</button><button onClick={save} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-500">Save Changes</button></div></> : <>
-          <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-brand text-2xl font-extrabold tracking-tight">{name || 'Guest'}</h2>{email ? <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{email}</p> : <span className="mt-2 inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">Guest Mode</span>}</div><span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"><BadgeCheck className="mr-1 inline h-3.5 w-3.5"/>{goal}</span></div>
+        {photoError && <p role="alert" className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">{photoError}</p>}
+        {editing ? <>
+          <h2 className="mb-5 text-xl font-extrabold">Edit Profile</h2>
+          <ProfileForm profile={draft} onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))} />
+          <div className="mt-6 flex justify-end gap-2"><button onClick={closeEdit} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold dark:border-slate-700">Cancel</button><button onClick={save} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-500">Save Changes</button></div>
+        </> : <>
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-brand text-2xl font-extrabold tracking-tight">{name || 'Guest'}</h2>{email ? <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{email}</p> : <span className="mt-2 inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">Guest Mode</span>}</div><span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"><BadgeCheck className="mr-1 inline h-3.5 w-3.5" />{goal}</span></div>
           <div className="mt-5 flex flex-wrap gap-2"><button onClick={() => { setDraft(profile); setEditing(true); }} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-500">Edit Profile</button>{email && <button onClick={onChangePassword} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold dark:border-slate-700">Change Password</button>}</div>
-          <div className="mt-6 grid grid-cols-3 gap-2.5">{[{ label: 'Weight', value: `${getWeightKg(profile).toFixed(1)} kg`, Icon: Scale }, { label: 'Height', value: `${Math.round(getHeightCm(profile))} cm`, Icon: Ruler }, { label: 'BMI', value: metrics.bmi.toFixed(1), Icon: Activity, tag: metrics.bmiCategory }].map(({ label, value, Icon, tag }) => <div key={label} className="rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950"><Icon className="mb-2 h-4 w-4 text-emerald-500"/><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</p><p className="mt-1 text-base font-extrabold">{value}</p>{tag && <p className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">{tag}</p>}</div>)}</div>
-          <section className="mt-5 rounded-2xl border border-slate-200 p-4 dark:border-slate-800"><h3 className="mb-3 font-bold">At a Glance</h3><div className="space-y-3">{details.map(({ Icon, label, value }) => <div key={label} className="flex items-center gap-3"><div className="rounded-lg bg-emerald-50 p-2 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400"><Icon className="h-4 w-4"/></div><div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</p><p className="text-sm font-semibold">{value}</p></div></div>)}</div></section>
+          <div className="mt-6 grid grid-cols-3 gap-2.5">{[{ label: 'Weight', value: `${getWeightKg(profile).toFixed(1)} kg`, Icon: Scale }, { label: 'Height', value: `${Math.round(getHeightCm(profile))} cm`, Icon: Ruler }, { label: 'BMI', value: metrics.bmi.toFixed(1), Icon: Activity, tag: metrics.bmiCategory }].map(({ label, value, Icon, tag }) => <div key={label} className="rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950"><Icon className="mb-2 h-4 w-4 text-emerald-500" /><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</p><p className="mt-1 text-base font-extrabold">{value}</p>{tag && <p className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">{tag}</p>}</div>)}</div>
+          <section className="mt-5 rounded-2xl border border-slate-200 p-4 dark:border-slate-800"><h3 className="mb-3 font-bold">At a Glance</h3><div className="space-y-3">{details.map(({ Icon, label, value }) => <div key={label} className="flex items-center gap-3"><div className="rounded-lg bg-emerald-50 p-2 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400"><Icon className="h-4 w-4" /></div><div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</p><p className="text-sm font-semibold">{value}</p></div></div>)}</div></section>
+          <section className="mt-5 rounded-2xl border border-slate-200 p-4 dark:border-slate-800"><h3 className="font-bold">Data &amp; Account</h3>{email ? <><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Manage your saved logs or permanently remove this account.</p><div className="mt-3 flex flex-wrap gap-2"><button onClick={() => { setActionError(''); setConfirmAction('reset'); }} className="rounded-lg border border-amber-300 px-3 py-2 text-xs font-bold text-amber-700 hover:bg-amber-50 dark:border-amber-500/30 dark:text-amber-300 dark:hover:bg-amber-500/10">Reset All Logs</button><button onClick={() => { setActionError(''); setConfirmAction('delete'); }} className="rounded-lg border border-rose-300 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400 dark:hover:bg-rose-500/10">Delete Account</button></div></> : <><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Clear guest profile, meal, demo, and custom-food data stored on this device.</p><button onClick={() => { setActionError(''); setConfirmAction('clear-local'); }} className="mt-3 rounded-lg border border-rose-300 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400 dark:hover:bg-rose-500/10">Clear Local Data</button></>}</section>
         </>}
       </div>
     </div>
+    {confirmAction && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-4" onClick={(event) => { event.stopPropagation(); if (!actionBusy) setConfirmAction(null); }}><div role="alertdialog" aria-modal="true" onClick={(event) => event.stopPropagation()} className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900"><h3 className="text-lg font-bold">{confirmAction === 'reset' ? 'Reset all logs?' : confirmAction === 'delete' ? 'Delete your account?' : 'Clear local data?'}</h3><p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{confirmAction === 'reset' ? 'This permanently removes all meal, water, and weight history. Your profile and custom foods stay.' : confirmAction === 'delete' ? 'This permanently deletes your account and all associated data. This cannot be undone.' : 'This clears guest profile, logs, demo data, photos, and custom foods from this device.'}</p>{confirmAction === 'delete' && <label className="mt-4 block text-xs font-semibold text-slate-500">Current password<input type="password" autoComplete="current-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 focus:border-rose-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"/></label>}{actionError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">{actionError}</p>}<div className="mt-5 flex justify-end gap-2"><button onClick={() => { setConfirmAction(null); setConfirmPassword(''); }} disabled={actionBusy} className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold dark:border-slate-700">Cancel</button><button onClick={() => void runDataAction()} disabled={actionBusy || (confirmAction === 'delete' && !confirmPassword)} className={`rounded-xl px-3 py-2 text-sm font-bold text-white disabled:opacity-50 ${confirmAction === 'delete' || confirmAction === 'clear-local' ? 'bg-rose-600 hover:bg-rose-500' : 'bg-amber-600 hover:bg-amber-500'}`}>{actionBusy ? 'Working…' : confirmAction === 'reset' ? 'Reset Logs' : confirmAction === 'delete' ? 'Delete Account' : 'Clear Local Data'}</button></div></div></div>}
   </div>;
 }

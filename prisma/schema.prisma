@@ -17,12 +17,15 @@ model User {
   name       String
   email      String      @unique
   password   String
+  avatarUrl  String?
+  coverUrl   String?
   createdAt  DateTime    @default(now())
   profile    Profile?
   dailyLogs  DailyLog[]
   weightLogs WeightLog[]
   aiUsage    AiUsage[]
   recipes    Recipe[]
+  customFoods CustomFood[]
 }
 
 model Profile {
@@ -93,6 +96,22 @@ model Recipe {
   createdAt          DateTime @default(now())
 
   @@index([userId])
+}
+
+model CustomFood {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  servingLabel String
+  servingGrams Float
+  calories     Float
+  protein      Float
+  carbs        Float
+  fat          Float
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model EmailOtp {

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Database, Globe, Loader2, Minus, Plus, ScanBarcode, Search, X } from 'lucide-react';
+import type { FormEvent } from 'react';
+import { Check, Database, Globe, Loader2, Minus, Plus, ScanBarcode, Search, Trash2, Utensils, X } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { Food } from '../types';
 import { allFoods, foodCategories } from '../data/foods';
 import { lookupBarcode, searchOpenFoodFacts } from '../services/openFoodFacts';
@@ -14,9 +16,13 @@ interface Props {
   onSetQuantity: (foodId: string, quantity: number) => void;
   onCommit: () => void;
   totalCalories: number;
+  customFoods: Food[];
+  onCreateCustomFood: (food: Omit<Food, 'id' | 'category' | 'source'>) => Promise<void>;
+  onDeleteCustomFood: (id: string) => Promise<void>;
 }
 
-type Tab = 'local' | 'live';
+type Tab = 'local' | 'live' | 'custom';
+const customInputCls = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950';
 
 function FoodRow({ food, quantity, onSelect }: { food: Food; quantity: number; onSelect: (f: Food) => void }) {
   return (
@@ -41,7 +47,7 @@ function FoodRow({ food, quantity, onSelect }: { food: Food; quantity: number; o
   );
 }
 
-export default function FoodSearchModal({ open, mealLabel, onClose, onSelect, staged, onStage, onSetQuantity, onCommit, totalCalories }: Props) {
+export default function FoodSearchModal({ open, mealLabel, onClose, onSelect, staged, onStage, onSetQuantity, onCommit, totalCalories, customFoods, onCreateCustomFood, onDeleteCustomFood }: Props) {
   const [tab, setTab] = useState<Tab>('local');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
@@ -50,6 +56,12 @@ export default function FoodSearchModal({ open, mealLabel, onClose, onSelect, st
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState(false);
+  const [customName, setCustomName] = useState('');
+  const [servingLabel, setServingLabel] = useState('1 serving');
+  const [servingGrams, setServingGrams] = useState('100');
+  const [customNutrition, setCustomNutrition] = useState({ calories: '', protein: '', carbs: '', fat: '' });
+  const [savingCustom, setSavingCustom] = useState(false);
+  const [customError, setCustomError] = useState('');
 
   useEffect(() => {
     if (!open) return;
@@ -92,7 +104,7 @@ export default function FoodSearchModal({ open, mealLabel, onClose, onSelect, st
 
   if (!open) return null;
 
-  const tabBtn = (t: Tab, label: string, Icon: typeof Database) => (
+  const tabBtn = (t: Tab, label: string, Icon: LucideIcon) => (
     <button
       onClick={() => setTab(t)}
       className={`flex flex-1 items-center justify-center gap-2 border-b-2 py-3 text-sm font-semibold transition ${
@@ -128,6 +140,7 @@ export default function FoodSearchModal({ open, mealLabel, onClose, onSelect, st
         <div className="mt-2 flex border-b border-slate-200 dark:border-slate-800">
           {tabBtn('local', 'Local Database', Database)}
           {tabBtn('live', 'Live Search', Globe)}
+          {tabBtn('custom', '+ Custom Food', Utensils)}
         </div>
 
         {staged.length > 0 && <div className="mx-5 mt-3 max-h-28 shrink-0 space-y-1 overflow-y-auto rounded-xl bg-slate-50 p-2 dark:bg-slate-950">
@@ -171,7 +184,7 @@ export default function FoodSearchModal({ open, mealLabel, onClose, onSelect, st
               )}
             </ul>
           </div>
-        ) : (
+        ) : tab === 'live' ? (
           <div className="flex min-h-0 flex-1 flex-col px-5 pt-4">
             <form
               onSubmit={(e) => {
@@ -216,6 +229,28 @@ export default function FoodSearchModal({ open, mealLabel, onClose, onSelect, st
                 ))}
               </ul>
             </div>
+          </div>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col px-5 pt-4">
+            <form onSubmit={async (event: FormEvent) => {
+              event.preventDefault();
+              setCustomError(''); setSavingCustom(true);
+              try {
+                await onCreateCustomFood({
+                  name: customName.trim(), servingSize: servingLabel.trim(), servingWeightGrams: Number(servingGrams),
+                  unit: /ml/i.test(servingLabel) ? 'ml' : 'g', calories: Number(customNutrition.calories),
+                  protein: Number(customNutrition.protein), carbs: Number(customNutrition.carbs), fat: Number(customNutrition.fat),
+                });
+                setCustomName(''); setCustomNutrition({ calories: '', protein: '', carbs: '', fat: '' });
+              } catch (error) { setCustomError(error instanceof Error ? error.message : 'Could not save this food.'); }
+              finally { setSavingCustom(false); }
+            }} className="shrink-0 space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
+              <div className="grid grid-cols-2 gap-2"><input required maxLength={100} value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder="Food name" className={customInputCls}/><input required maxLength={60} value={servingLabel} onChange={(e) => setServingLabel(e.target.value)} placeholder="Serving label (e.g. 1 bowl)" className={customInputCls}/></div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5"><input required type="number" min="0.1" step="any" value={servingGrams} onChange={(e) => setServingGrams(e.target.value)} placeholder="Weight g/ml" aria-label="Serving weight or volume in grams or milliliters" className={customInputCls}/>{(['calories', 'protein', 'carbs', 'fat'] as const).map((key) => <input key={key} required type="number" min="0" step="any" value={customNutrition[key]} onChange={(e) => setCustomNutrition((n) => ({ ...n, [key]: e.target.value }))} placeholder={key === 'calories' ? 'kcal' : `${key} g`} aria-label={key} className={customInputCls}/>)}</div>
+              {customError && <p role="alert" className="text-xs font-semibold text-rose-500">{customError}</p>}
+              <button disabled={savingCustom} className="w-full rounded-xl bg-emerald-600 py-2 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-60">{savingCustom ? 'Saving…' : 'Save Custom Food'}</button>
+            </form>
+            <div className="min-h-0 flex-1 overflow-y-auto py-2"><h3 className="py-2 text-xs font-bold uppercase tracking-wide text-slate-500">Saved custom foods</h3><ul className="divide-y divide-slate-100 dark:divide-slate-800">{customFoods.map((food) => <li key={food.id} className="flex items-center justify-between gap-2 py-2"><div className="min-w-0"><p className="truncate text-sm font-semibold">{food.name}</p><p className="text-xs text-slate-500">{food.servingSize} · {food.calories} kcal</p></div><div className="flex shrink-0 items-center gap-1"><button onClick={() => onSelect(food)} aria-label={`Stage ${food.name}`} className="rounded-lg bg-emerald-600 p-2 text-white hover:bg-emerald-500"><Plus className="h-4 w-4"/></button><button onClick={() => { void onDeleteCustomFood(food.id).catch((error) => setCustomError(error instanceof Error ? error.message : 'Could not delete this food.')); }} aria-label={`Delete ${food.name}`} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/10"><Trash2 className="h-4 w-4"/></button></div></li>)}</ul>{customFoods.length === 0 && <p className="py-5 text-center text-xs text-slate-500">Your saved foods will appear here.</p>}</div>
           </div>
         )}
         {staged.length > 0 && <div className="sticky bottom-0 flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-3 shadow-[0_-8px_20px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-900"><div className="text-xs text-slate-500 dark:text-slate-400">{staged.reduce((n, s) => n + s.quantity, 0)} items <span className="font-bold text-slate-800 dark:text-slate-100">· {Math.round(totalCalories)} kcal</span></div><button onClick={onCommit} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-500">Add to {mealLabel} ({staged.reduce((n, s) => n + s.quantity, 0)})</button></div>}

@@ -49,23 +49,24 @@ export const fromServerProfile = (sp: ServerProfile, base: UserProfile): UserPro
 };
 
 const toFood = (m: ServerMealItem): Food => {
+  const suggestion = m.foodName.match(/ \[suggested:([^\]]{1,100})\]$/);
   const portion = m.foodName.match(/ \[portion:(\d+)(ml|g)\]$/);
-  const name = m.foodName.replace(/ \[portion:\d+(?:ml|g)\]$/, '');
+  const name = m.foodName.replace(/ \[suggested:[^\]]{1,100}\]$/, '').replace(/ \[portion:\d+(?:ml|g)\]$/, '');
   const catalog = foodByName.get(name);
   const amount = portion ? Number(portion[1]) : catalog?.servingWeightGrams ?? 100;
   const unit = portion?.[2] === 'ml' || catalog?.servingSize.toLowerCase().includes('ml') ? 'ml' : 'g';
   return {
     id: catalog?.id ?? `db_${m.id}`,
     name,
-    category: catalog?.category ?? 'Logged',
-    servingSize: portion ? `1 portion (${amount}${unit})` : catalog?.servingSize ?? '1 serving',
+    category: suggestion ? 'AI meal ideas' : catalog?.category ?? 'Logged',
+    servingSize: suggestion?.[1] ?? (portion ? `1 portion (${amount}${unit})` : catalog?.servingSize ?? '1 serving'),
     servingWeightGrams: amount,
     unit,
     calories: m.calories,
     protein: m.protein,
     carbs: m.carbs,
     fat: m.fat,
-    source: catalog?.source ?? 'local',
+    source: suggestion ? 'suggested' : catalog?.source ?? 'local',
   };
 };
 

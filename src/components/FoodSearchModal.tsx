@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Check, Database, Globe, Loader2, Minus, Plus, ScanBarcode, Search, Trash2, Utensils, X } from 'lucide-react';
+import { Check, Database, Minus, Plus, Search, Trash2, Utensils, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Food } from '../types';
 import { allFoods, foodCategories } from '../data/foods';
-import { lookupBarcode, searchOpenFoodFacts } from '../services/openFoodFacts';
 
 interface Props {
   open: boolean;
@@ -21,7 +20,7 @@ interface Props {
   onDeleteCustomFood: (id: string) => Promise<void>;
 }
 
-type Tab = 'local' | 'live' | 'custom';
+type Tab = 'local' | 'custom';
 const customInputCls = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950';
 
 function FoodRow({ food, quantity, onSelect }: { food: Food; quantity: number; onSelect: (f: Food) => void }) {
@@ -51,11 +50,6 @@ export default function FoodSearchModal({ open, mealLabel, onClose, onSelect, st
   const [tab, setTab] = useState<Tab>('local');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
-  const [liveQuery, setLiveQuery] = useState('');
-  const [liveResults, setLiveResults] = useState<Food[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [searched, setSearched] = useState(false);
   const [customName, setCustomName] = useState('');
   const [servingLabel, setServingLabel] = useState('1 serving');
   const [servingGrams, setServingGrams] = useState('100');
@@ -80,27 +74,6 @@ export default function FoodSearchModal({ open, mealLabel, onClose, onSelect, st
       (f) => (category === 'All' || f.category === category) && (!q || `${f.name} ${(f.aliases ?? []).join(' ')}`.toLowerCase().includes(q)),
     );
   }, [query, category]);
-
-  const runLive = async () => {
-    const q = liveQuery.trim();
-    if (!q) return;
-    setLoading(true);
-    setError(null);
-    setSearched(true);
-    try {
-      if (/^\d{8,14}$/.test(q)) {
-        const product = await lookupBarcode(q);
-        setLiveResults(product ? [product] : []);
-      } else {
-        setLiveResults(await searchOpenFoodFacts(q));
-      }
-    } catch (e) {
-      setLiveResults([]);
-      setError(e instanceof Error ? e.message : 'Search failed. Check your connection.');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   if (!open) return null;
 
@@ -139,7 +112,6 @@ export default function FoodSearchModal({ open, mealLabel, onClose, onSelect, st
 
         <div className="mt-2 flex border-b border-slate-200 dark:border-slate-800">
           {tabBtn('local', 'Local Database', Database)}
-          {tabBtn('live', 'Live Search', Globe)}
           {tabBtn('custom', '+ Custom Food', Utensils)}
         </div>
 
@@ -179,56 +151,10 @@ export default function FoodSearchModal({ open, mealLabel, onClose, onSelect, st
               ))}
               {filtered.length === 0 && (
                 <li className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
-                  No matching foods. Try the Live Search tab for packaged foods.
+                  No matching foods. Try adding it under the + Custom Food tab.
                 </li>
               )}
             </ul>
-          </div>
-        ) : tab === 'live' ? (
-          <div className="flex min-h-0 flex-1 flex-col px-5 pt-4">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void runLive();
-              }}
-              className="mb-2 flex gap-2"
-            >
-              <div className="relative flex-1">
-                <ScanBarcode className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  value={liveQuery}
-                  onChange={(e) => setLiveQuery(e.target.value)}
-                  placeholder="Product name or barcode number"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-4 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="rounded-xl bg-indigo-500 px-4 text-sm font-semibold text-white transition hover:bg-indigo-600 disabled:opacity-60"
-              >
-                Search
-              </button>
-            </form>
-            <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">
-              Powered by Open Food Facts. Nutrition is converted to one serving (or 100g if no serving is listed).
-            </p>
-            <div className="min-h-0 flex-1 overflow-y-auto pb-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-              {loading && (
-                <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-500">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Searching...
-                </div>
-              )}
-              {error && <div className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">{error}</div>}
-              {!loading && !error && searched && liveResults.length === 0 && (
-                <div className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">No products with nutrition data found.</div>
-              )}
-              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-                {liveResults.map((f) => (
-                  <FoodRow key={f.id} food={f} quantity={staged.find((s) => s.food.id === f.id)?.quantity ?? 0} onSelect={onSelect} />
-                ))}
-              </ul>
-            </div>
           </div>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col px-5 pt-4">

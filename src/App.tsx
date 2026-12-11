@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Apple, BarChart3, BookOpen, CalendarDays, Coffee, Copy, Loader2, Moon, RotateCcw, Sun, User, Utensils } from 'lucide-react';
+import { Apple, BarChart3, BookOpen, CalendarDays, Coffee, Copy, HelpCircle, Info, Loader2, Moon, RotateCcw, Sun, User, Utensils } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Food, MealKey, MealLog, UserProfile } from './types';
 import { useLocalStorage } from './hooks/useLocalStorage';
@@ -11,6 +11,8 @@ import type { AuthUser } from './services/api';
 import type { CustomFoodRecord, MacroMealSuggestion, ProgressData } from './services/api';
 import Header from './components/Header';
 import ProfileModal from './components/ProfileModal';
+import UserGuideModal from './components/UserGuideModal';
+import AboutModal from './components/AboutModal';
 import ChangePasswordModal from './components/ChangePasswordModal';
 import GuestPrompt from './components/GuestPrompt';
 import MetricsCard from './components/MetricsCard';
@@ -111,6 +113,8 @@ export default function App() {
   const [streak, setStreak] = useState(0);
   const [recipesOpen, setRecipesOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [copying, setCopying] = useState(false);
 
@@ -163,6 +167,26 @@ export default function App() {
     setProfileReady(false);
     setSyncError('');
   }, []);
+
+  // Show the Quick Start Guide once on a user's first login/signup on this browser.
+  useEffect(() => {
+    if (!user?.id) return;
+    try {
+      if (!localStorage.getItem(`macrotracker_guide_seen_${user.id}`)) setGuideOpen(true);
+    } catch {
+      /* storage unavailable */
+    }
+  }, [user?.id]);
+
+  const closeGuide = useCallback(() => {
+    setGuideOpen(false);
+    if (!user?.id) return;
+    try {
+      localStorage.setItem(`macrotracker_guide_seen_${user.id}`, 'true');
+    } catch {
+      /* storage unavailable */
+    }
+  }, [user?.id]);
 
   // Token rejected by the server (expired etc.)
   useEffect(() => {
@@ -578,6 +602,18 @@ export default function App() {
               >
                 <User className="h-4 w-4 text-indigo-500" /> Profile
               </button>
+              <button
+                onClick={() => setGuideOpen(true)}
+                className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                <HelpCircle className="h-4 w-4 text-indigo-500" /> Guide
+              </button>
+              <button
+                onClick={() => setAboutOpen(true)}
+                className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                <Info className="h-4 w-4 text-indigo-500" /> About
+              </button>
             </div>
 
             {tab === 'tracker' && (
@@ -750,6 +786,8 @@ export default function App() {
           onClose={() => setRecipesOpen(false)}
           onLogged={() => setReloadTick((n) => n + 1)}
         />
+        {guideOpen && <UserGuideModal onClose={closeGuide} />}
+        {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
         <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} onAuthenticated={handleAuthenticated} onExploreDemo={exploreDemo} />
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { MealItem } from '../types';
@@ -11,6 +11,7 @@ interface Props {
   onAdd: () => void;
   onSetServings: (logId: string, servings: number) => void;
   onRemove: (logId: string) => void;
+  collapseTick: number;
 }
 
 const STEPS = [0.5, 1, 1.5, 2];
@@ -89,8 +90,9 @@ function ItemRow({
   );
 }
 
-export default function MealSection({ label, icon: Icon, items, onAdd, onSetServings, onRemove }: Props) {
+export default function MealSection({ label, icon: Icon, items, onAdd, onSetServings, onRemove, collapseTick }: Props) {
   const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [collapseTick]);
   const total = sumTotals(items);
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900">

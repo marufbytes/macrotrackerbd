@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Database, Globe, Loader2, Plus, ScanBarcode, Search, X } from 'lucide-react';
+import { Check, Database, Globe, Loader2, Minus, Plus, ScanBarcode, Search, X } from 'lucide-react';
 import type { Food } from '../types';
 import { allFoods, foodCategories } from '../data/foods';
 import { lookupBarcode, searchOpenFoodFacts } from '../services/openFoodFacts';
@@ -9,11 +9,16 @@ interface Props {
   mealLabel: string;
   onClose: () => void;
   onSelect: (food: Food) => void;
+  staged: { food: Food; quantity: number }[];
+  onStage: (food: Food) => void;
+  onSetQuantity: (foodId: string, quantity: number) => void;
+  onCommit: () => void;
+  totalCalories: number;
 }
 
 type Tab = 'local' | 'live';
 
-function FoodRow({ food, onSelect }: { food: Food; onSelect: (f: Food) => void }) {
+function FoodRow({ food, quantity, onSelect }: { food: Food; quantity: number; onSelect: (f: Food) => void }) {
   return (
     <li className="flex items-center justify-between gap-3 py-3">
       <div className="min-w-0">
@@ -30,13 +35,13 @@ function FoodRow({ food, onSelect }: { food: Food; onSelect: (f: Food) => void }
         aria-label={`Add ${food.name}`}
         className="shrink-0 rounded-lg bg-slate-100 p-2 text-slate-600 transition hover:bg-indigo-500 hover:text-white dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-indigo-500"
       >
-        <Plus className="h-4 w-4" />
+        {quantity ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
       </button>
     </li>
   );
 }
 
-export default function FoodSearchModal({ open, mealLabel, onClose, onSelect }: Props) {
+export default function FoodSearchModal({ open, mealLabel, onClose, onSelect, staged, onStage, onSetQuantity, onCommit, totalCalories }: Props) {
   const [tab, setTab] = useState<Tab>('local');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
@@ -125,6 +130,9 @@ export default function FoodSearchModal({ open, mealLabel, onClose, onSelect }: 
           {tabBtn('live', 'Live Search', Globe)}
         </div>
 
+        {staged.length > 0 && <div className="mx-5 mt-3 max-h-28 shrink-0 space-y-1 overflow-y-auto rounded-xl bg-slate-50 p-2 dark:bg-slate-950">
+          {staged.map(({ food, quantity }) => <div key={food.id} className="flex items-center justify-between gap-2 text-xs"><span className="truncate font-medium">{food.name}</span><div className="flex items-center gap-2"><button aria-label={`Decrease ${food.name}`} onClick={() => onSetQuantity(food.id, quantity - 1)} className="rounded p-1 hover:bg-slate-200 dark:hover:bg-slate-800"><Minus className="h-3 w-3" /></button><span>{quantity}</span><button aria-label={`Increase ${food.name}`} onClick={() => onStage(food)} className="rounded p-1 hover:bg-slate-200 dark:hover:bg-slate-800"><Plus className="h-3 w-3" /></button></div></div>)}
+        </div>}
         {tab === 'local' ? (
           <div className="flex min-h-0 flex-1 flex-col px-5 pt-4">
             <div className="relative mb-3">
@@ -154,7 +162,7 @@ export default function FoodSearchModal({ open, mealLabel, onClose, onSelect }: 
             </div>
             <ul className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto pb-4 dark:divide-slate-800">
               {filtered.map((f) => (
-                <FoodRow key={f.id} food={f} onSelect={onSelect} />
+                <FoodRow key={f.id} food={f} quantity={staged.find((s) => s.food.id === f.id)?.quantity ?? 0} onSelect={onSelect} />
               ))}
               {filtered.length === 0 && (
                 <li className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
@@ -204,12 +212,13 @@ export default function FoodSearchModal({ open, mealLabel, onClose, onSelect }: 
               )}
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                 {liveResults.map((f) => (
-                  <FoodRow key={f.id} food={f} onSelect={onSelect} />
+                  <FoodRow key={f.id} food={f} quantity={staged.find((s) => s.food.id === f.id)?.quantity ?? 0} onSelect={onSelect} />
                 ))}
               </ul>
             </div>
           </div>
         )}
+        {staged.length > 0 && <div className="sticky bottom-0 flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-3 shadow-[0_-8px_20px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-900"><div className="text-xs text-slate-500 dark:text-slate-400">{staged.reduce((n, s) => n + s.quantity, 0)} items <span className="font-bold text-slate-800 dark:text-slate-100">· {Math.round(totalCalories)} kcal</span></div><button onClick={onCommit} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-500">Add to {mealLabel} ({staged.reduce((n, s) => n + s.quantity, 0)})</button></div>}
       </div>
     </div>
   );

@@ -1,0 +1,27 @@
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import { Eye, EyeOff, Loader2, X } from 'lucide-react';
+import { api } from '../services/api';
+
+interface Props { email: string; onClose: () => void }
+const input = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold focus:border-emerald-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950';
+const label = 'mb-1.5 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400';
+
+export default function ChangePasswordModal({ email, onClose }: Props) {
+  const [otp, setOtp] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [visible, setVisible] = useState([false, false, false]);
+  const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+  useEffect(() => { const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); document.addEventListener('keydown', key); document.body.style.overflow = 'hidden'; return () => { document.removeEventListener('keydown', key); document.body.style.overflow = ''; }; }, [onClose]);
+  useEffect(() => { if (!seconds) return; const timer = setTimeout(() => setSeconds((s) => s - 1), 1000); return () => clearTimeout(timer); }, [seconds]);
+  const sendCode = async () => { setError(''); setInfo(''); setSending(true); try { await api.changePasswordCode(email); setSeconds(60); setInfo(`A 6-digit code was sent to ${email}. It expires in 10 minutes.`); } catch (e) { setError(e instanceof Error ? e.message : 'Could not send code'); } finally { setSending(false); } };
+  const submit = async (e: FormEvent) => { e.preventDefault(); setError(''); if (newPassword !== confirmPassword) { setError('Passwords do not match'); return; } setBusy(true); try { await api.changePassword({ email, otp, currentPassword, newPassword, confirmPassword }); setInfo('Password updated successfully.'); setTimeout(onClose, 900); } catch (err) { setError(err instanceof Error ? err.message : 'Could not update password'); } finally { setBusy(false); } };
+  const passwordField = (title: string, value: string, setter: (v: string) => void, index: number) => <div><label className={label}>{title}</label><div className="relative"><input required minLength={index === 0 ? undefined : 6} type={visible[index] ? 'text' : 'password'} value={value} onChange={(e) => setter(e.target.value)} className={`${input} pr-10`} autoComplete={index === 0 ? 'current-password' : 'new-password'}/><button type="button" aria-label={visible[index] ? `Hide ${title}` : `Show ${title}`} onClick={() => setVisible((v) => v.map((x, i) => i === index ? !x : x))} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">{visible[index] ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}</button></div></div>;
+  return <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}><div role="dialog" aria-modal="true" aria-label="Change Password" className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"><div className="mb-5 flex items-center justify-between"><div><h2 className="text-lg font-bold">Change Password</h2><p className="mt-1 text-xs text-slate-500">Verify your account to set a new password.</p></div><button onClick={onClose} aria-label="Close" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-5 w-5"/></button></div><form onSubmit={submit} className="space-y-4"><div><label className={label}>Email</label><div className="flex gap-2"><input className={input} value={email} readOnly/><button type="button" onClick={sendCode} disabled={sending || seconds > 0} className="shrink-0 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white disabled:opacity-60">{sending ? <Loader2 className="h-4 w-4 animate-spin"/> : seconds ? `Resend ${seconds}s` : info ? 'Resend Code' : 'Send Code'}</button></div></div><div><label className={label}>6-Digit Code</label><input required inputMode="numeric" pattern="\d{6}" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" className={`${input} tracking-[0.4em]`}/></div>{passwordField('Current Password', currentPassword, setCurrentPassword, 0)}{passwordField('New Password', newPassword, setNewPassword, 1)}{passwordField('Confirm New Password', confirmPassword, setConfirmPassword, 2)}{info && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">{info}</p>}{error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">{error}</p>}<button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-60">{busy && <Loader2 className="h-4 w-4 animate-spin"/>}Update Password</button></form></div></div>;
+}

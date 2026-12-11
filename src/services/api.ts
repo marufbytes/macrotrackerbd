@@ -175,12 +175,15 @@ const localToday = (): string => {
 };
 
 export const api = {
-  signup: (name: string, email: string, password: string, otp: string) =>
-    request<{ token: string; user: AuthUser }>('/api/auth/signup', 'POST', { name, email, password, otp }),
+  signup: (name: string, email: string, password: string, otp: string, confirmPassword: string) =>
+    request<{ token: string; user: AuthUser }>('/api/auth/signup', 'POST', { name, email, password, confirmPassword, otp }),
   sendSignupOtp: (email: string) => request<{ success: boolean }>('/api/auth/send-otp', 'POST', { email }),
   forgotPassword: (email: string) => request<{ success: boolean }>('/api/auth/forgot-password', 'POST', { email }),
-  resetPassword: (email: string, otp: string, newPassword: string) =>
-    request<{ success: boolean }>('/api/auth/reset-password', 'POST', { email, otp, newPassword }),
+  resetPassword: (email: string, otp: string, newPassword: string, confirmPassword: string) =>
+    request<{ success: boolean }>('/api/auth/reset-password', 'POST', { email, otp, newPassword, confirmPassword }),
+  changePasswordCode: (email: string) => request<{ success: boolean }>('/api/auth/change-password', 'POST', { action: 'send-code', email }),
+  changePassword: (payload: { email: string; otp: string; currentPassword: string; newPassword: string; confirmPassword: string }) =>
+    request<{ success: boolean }>('/api/auth/change-password', 'POST', payload),
   login: (email: string, password: string) =>
     request<{ token: string; user: AuthUser }>('/api/auth/login', 'POST', { email, password }),
 
@@ -190,6 +193,8 @@ export const api = {
   getLog: (date: string) => request<{ log: ServerLog }>(`/api/logs?date=${encodeURIComponent(date)}`),
   addMeal: (date: string, meal: Omit<ServerMealItem, 'id'>) =>
     request<{ log: ServerLog }>('/api/logs', 'POST', { date, meal }),
+  addMeals: (date: string, meals: Omit<ServerMealItem, 'id'>[]) =>
+    request<{ log: ServerLog; addedIds: string[] }>('/api/logs', 'POST', { date, meals }),
   setWater: (date: string, waterMl: number) => request<{ log: ServerLog }>('/api/logs', 'POST', { date, waterMl }),
   setMealQuantity: (id: string, quantity: number) =>
     request<{ success: boolean }>(`/api/logs?id=${encodeURIComponent(id)}`, 'PUT', { quantity }),

@@ -2,6 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+.font-brand {
+  font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
 @layer utilities {
   .no-scrollbar {
     -ms-overflow-style: none;

@@ -3,7 +3,7 @@ import { createHash, randomInt } from 'node:crypto';
 import { prisma } from './prisma.js';
 import { HttpError } from './auth.js';
 
-export type OtpPurpose = 'signup' | 'reset';
+export type OtpPurpose = 'signup' | 'reset' | 'password-change';
 
 const OTP_TTL_MS = 10 * 60 * 1000;
 const RESEND_WAIT_MS = 60 * 1000;
@@ -18,7 +18,7 @@ async function sendOtpEmail(to: string, code: string, purpose: OtpPurpose) {
   if (!SMTP_USER || !SMTP_PASS) throw new Error('SMTP_USER / SMTP_PASS are not set');
 
   const transporter = nodemailer.createTransport({ service: 'gmail', auth: { user: SMTP_USER, pass: SMTP_PASS } });
-  const action = purpose === 'signup' ? 'verify your email' : 'reset your password';
+  const action = purpose === 'signup' ? 'verify your email' : purpose === 'reset' ? 'reset your password' : 'change your password';
   await transporter.sendMail({
     from: `MacroTracker BD <${SMTP_USER}>`,
     to,

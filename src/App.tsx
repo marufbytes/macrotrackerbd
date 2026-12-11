@@ -10,6 +10,7 @@ import { UNAUTHORIZED_EVENT, api, clearSession, getStoredUser, saveSession } fro
 import type { AuthUser } from './services/api';
 import Header from './components/Header';
 import ProfileModal from './components/ProfileModal';
+import ChangePasswordModal from './components/ChangePasswordModal';
 import GuestPrompt from './components/GuestPrompt';
 import MetricsCard from './components/MetricsCard';
 import DailyTargetCard from './components/DailyTargetCard';
@@ -66,6 +67,8 @@ const previousDay = (key: string): string => {
 export default function App() {
   const [isDark, setIsDark] = useLocalStorage<boolean>('mt_dark', true);
   const [modalMeal, setModalMeal] = useState<MealKey | null>(null);
+  const [stagedFoods, setStagedFoods] = useState<{ food: Food; quantity: number }[]>([]);
+  const [mealCollapseTick, setMealCollapseTick] = useState(0);
   const [tab, setTab] = useState<Tab>('tracker');
 
   // Auth
@@ -86,6 +89,7 @@ export default function App() {
   const [streak, setStreak] = useState(0);
   const [recipesOpen, setRecipesOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [copying, setCopying] = useState(false);
 
   const profile = user ? accountProfile : guestProfile;
@@ -231,11 +235,22 @@ export default function App() {
   /** Resolve a temporary client id to the persisted meal id. */
   const resolveId = (logId: string): Promise<string> => pendingIds.current.get(logId) ?? Promise.resolve(logId);
 
-  const addFood = (food: Food) => {
+  const stageFood = (food: Food) => setStagedFoods((items) => {
+    const existing = items.find((item) => item.food.id === food.id);
+    return existing ? items.map((item) => item.food.id === food.id ? { ...item, quantity: item.quantity + 1 } : item) : [...items, { food, quantity: 1 }];
+  });
+
+  const addFood = () => {
     if (!modalMeal) return;
     const slot = modalMeal;
-    const logId = `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    setDay((d) => ({ ...d, meals: { ...d.meals, [slot]: [...d.meals[slot], { logId, food, servings: 1 }] } }));
+    const selected = stagedFoods;
+    if (!selected.length) return;
+    const rows = selected.map(({ food, quantity }, index) => ({
+      logId: `log_${Date.now()}_${index}_${Math.random().toString(36).slice(2, 7)}`, food, servings: quantity,
+    }));
+    setDay((d) => ({ ...d, meals: { ...d.meals, [slot]: [...d.meals[slot], ...rows] } }));
+    setMealCollapseTick((n) => n + 1);
+    setStagedFoods([]);
     setModalMeal(null);
 
     if (!user && sessionStorage.getItem('guest_login_prompt_shown') !== 'true') {
@@ -245,31 +260,15 @@ export default function App() {
 
     if (user) {
       const date = selectedDate;
-      const saved = api
-        .addMeal(date, {
-          mealType: slot,
-          foodName: food.name,
-          calories: food.calories,
-          protein: food.protein,
-          carbs: food.carbs,
-          fat: food.fat,
-          quantity: 1,
-        })
-        .then(({ log }) => log.meals[log.meals.length - 1].id);
-      pendingIds.current.set(logId, saved);
-      saved
-        .then((realId) => {
-          pendingIds.current.delete(logId);
-          setServerDay((d) =>
-            d.date !== date
-              ? d
-              : {
-                  ...d,
-                  meals: { ...d.meals, [slot]: d.meals[slot].map((i) => (i.logId === logId ? { ...i, logId: realId } : i)) },
-                },
-          );
-        })
-        .catch(syncFailed);
+      const batch = api.addMeals(date, rows.map(({ food, servings }) => ({ mealType: slot, foodName: food.name, calories: food.calories, protein: food.protein, carbs: food.carbs, fat: food.fat, quantity: servings })));
+      rows.forEach((row, index) => pendingIds.current.set(row.logId, batch.then(({ addedIds }) => addedIds[index] ?? row.logId)));
+      batch.then(({ addedIds }) => {
+        setServerDay((d) => d.date !== date ? d : { ...d, meals: { ...d.meals, [slot]: d.meals[slot].map((item) => { const index = rows.findIndex((row) => row.logId === item.logId); return index < 0 ? item : { ...item, logId: addedIds[index] ?? item.logId }; }) } });
+        rows.forEach((row) => pendingIds.current.delete(row.logId));
+      }).catch((error) => {
+        rows.forEach((row) => pendingIds.current.delete(row.logId));
+        syncFailed(error);
+      });
     }
   };
 
@@ -363,7 +362,7 @@ export default function App() {
   };
 
   const modalLabel = MEAL_SLOTS.find((s) => s.key === modalMeal)?.label ?? '';
-  const closeModal = useCallback(() => setModalMeal(null), []);
+  const closeModal = useCallback(() => { setModalMeal(null); setStagedFoods([]); }, []);
   const openAuth = useCallback(() => setAuthOpen(true), []);
 
   const tabCls = (t: Tab) =>
@@ -510,7 +509,8 @@ export default function App() {
                       label={s.label}
                       icon={s.icon}
                       items={day.meals[s.key]}
-                      onAdd={() => setModalMeal(s.key)}
+                      onAdd={() => { setStagedFoods([]); setModalMeal(s.key); }}
+                      collapseTick={mealCollapseTick}
                       onSetServings={(id, v) => setServings(s.key, id, v)}
                       onRemove={(id) => removeFood(s.key, id)}
                     />
@@ -518,7 +518,7 @@ export default function App() {
                   </div>
                   <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
                   {MEAL_SLOTS.slice(3).map((s) => (
-                    <MealSection key={s.key} label={s.label} icon={s.icon} items={day.meals[s.key]} onAdd={() => setModalMeal(s.key)} onSetServings={(id, v) => setServings(s.key, id, v)} onRemove={(id) => removeFood(s.key, id)} />
+                    <MealSection key={s.key} label={s.label} icon={s.icon} items={day.meals[s.key]} onAdd={() => { setStagedFoods([]); setModalMeal(s.key); }} collapseTick={mealCollapseTick} onSetServings={(id, v) => setServings(s.key, id, v)} onRemove={(id) => removeFood(s.key, id)} />
                   ))}
                   </div>
               </section>
@@ -526,7 +526,7 @@ export default function App() {
           )}
         </main>
 
-        <FoodSearchModal open={modalMeal !== null} mealLabel={modalLabel} onClose={closeModal} onSelect={addFood} />
+        <FoodSearchModal open={modalMeal !== null} mealLabel={modalLabel} onClose={closeModal} onSelect={stageFood} staged={stagedFoods} onStage={stageFood} onSetQuantity={(id, quantity) => setStagedFoods((items) => quantity <= 0 ? items.filter((item) => item.food.id !== id) : items.map((item) => item.food.id === id ? { ...item, quantity } : item))} onCommit={addFood} totalCalories={stagedFoods.reduce((sum, item) => sum + item.food.calories * item.quantity, 0)} />
         {guestPromptOpen && (
           <GuestPrompt
             onLogin={() => {
@@ -537,8 +537,9 @@ export default function App() {
           />
         )}
         {profileOpen && (
-          <ProfileModal profile={profile} onSave={updateProfile} onClose={() => setProfileOpen(false)} />
+          <ProfileModal profile={profile} name={user?.name ?? 'Guest'} email={user?.email} onSave={updateProfile} onClose={() => setProfileOpen(false)} onChangePassword={() => setChangePasswordOpen(true)} />
         )}
+        {changePasswordOpen && user && <ChangePasswordModal email={user.email} onClose={() => setChangePasswordOpen(false)} />}
         <RecipesModal
           open={recipesOpen}
           date={selectedDate}

@@ -29,6 +29,8 @@ export default function AuthModal({ open, onClose, onAuthenticated }: Props) {
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // Always reopen with the password hidden
   useEffect(() => {
@@ -42,6 +44,7 @@ export default function AuthModal({ open, onClose, onAuthenticated }: Props) {
     setShowPassword(false);
     setOtp('');
     setPassword('');
+    setConfirmPassword('');
     setCodeSent(false);
     setError('');
     setInfo('');
@@ -74,12 +77,14 @@ export default function AuthModal({ open, onClose, onAuthenticated }: Props) {
     if (mode === 'forgot' && !codeSent) return sendCode();
     return run(async () => {
       if (mode === 'forgot') {
-        await api.resetPassword(email, otp, password);
+        if (password !== confirmPassword) { setError('Passwords do not match'); return; }
+        await api.resetPassword(email, otp, password, confirmPassword);
         switchMode('login');
         setInfo('Password updated. You can log in now.');
         return;
       }
-      const res = mode === 'signup' ? await api.signup(name, email, password, otp) : await api.login(email, password);
+      if (mode === 'signup' && password !== confirmPassword) { setError('Passwords do not match'); return; }
+      const res = mode === 'signup' ? await api.signup(name, email, password, otp, confirmPassword) : await api.login(email, password);
       setPassword('');
       onAuthenticated(res.token, res.user);
     });
@@ -194,6 +199,8 @@ export default function AuthModal({ open, onClose, onAuthenticated }: Props) {
               </div>
             </div>
           )}
+
+          {(mode === 'signup' || (mode === 'forgot' && codeSent)) && <div><label className={labelCls}>{mode === 'forgot' ? 'Confirm new password' : 'Confirm password'}</label><div className="relative"><input type={showConfirmPassword ? 'text' : 'password'} className={`${inputCls} pr-10`} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} autoComplete="new-password" minLength={6} required/><button type="button" onClick={() => setShowConfirmPassword((s) => !s)} aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">{showConfirmPassword ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}</button></div></div>}
 
           {mode === 'login' && (
             <button

@@ -26,26 +26,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!isDate(b.date)) throw new HttpError(400, 'date (YYYY-MM-DD) is required');
       const date: string = b.date;
 
-      const hasMeal = b.meal !== undefined && b.meal !== null;
+      const mealInputs: unknown[] = Array.isArray(b.meals) ? b.meals : b.meal !== undefined && b.meal !== null ? [b.meal] : [];
+      const hasMeal = mealInputs.length > 0;
       const hasWater = b.waterMl !== undefined && b.waterMl !== null;
       if (!hasMeal && !hasWater) throw new HttpError(400, 'Provide a meal or waterMl');
 
-      let mealData: {
+      const mealData: {
         mealType: string; foodName: string; calories: number; protein: number; carbs: number; fat: number; quantity: number;
-      } | undefined;
-      if (hasMeal) {
-        const m = b.meal;
-        if (typeof m.mealType !== 'string' || !m.mealType) throw new HttpError(400, 'meal.mealType is required');
-        if (typeof m.foodName !== 'string' || !m.foodName) throw new HttpError(400, 'meal.foodName is required');
-        mealData = {
-          mealType: m.mealType,
-          foodName: m.foodName,
-          calories: num(m.calories, 'meal.calories'),
-          protein: num(m.protein ?? 0, 'meal.protein'),
-          carbs: num(m.carbs ?? 0, 'meal.carbs'),
-          fat: num(m.fat ?? 0, 'meal.fat'),
-          quantity: m.quantity === undefined ? 1 : num(m.quantity, 'meal.quantity'),
-        };
+      }[] = [];
+      for (const m of mealInputs) {
+        if (!m || typeof m !== 'object') throw new HttpError(400, 'meal must be an object');
+        const meal = m as Record<string, unknown>;
+        if (typeof meal.mealType !== 'string' || !meal.mealType) throw new HttpError(400, 'meal.mealType is required');
+        if (typeof meal.foodName !== 'string' || !meal.foodName) throw new HttpError(400, 'meal.foodName is required');
+        mealData.push({
+          mealType: meal.mealType,
+          foodName: meal.foodName,
+          calories: num(meal.calories, 'meal.calories'),
+          protein: num(meal.protein ?? 0, 'meal.protein'),
+          carbs: num(meal.carbs ?? 0, 'meal.carbs'),
+          fat: num(meal.fat ?? 0, 'meal.fat'),
+          quantity: meal.quantity === undefined ? 1 : num(meal.quantity, 'meal.quantity'),
+        });
       }
       const waterMl = hasWater ? Math.round(num(b.waterMl, 'waterMl')) : undefined;
       if (waterMl !== undefined && waterMl < 0) throw new HttpError(400, 'waterMl must be >= 0');
@@ -55,13 +57,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         create: { userId, date, waterMl: waterMl ?? 0 },
         update: waterMl !== undefined ? { waterMl } : {},
       });
-      if (mealData) await prisma.mealItem.create({ data: { dailyLogId: log.id, ...mealData } });
+      const createdMeals = mealData.length ? await prisma.$transaction(mealData.map((meal) => prisma.mealItem.create({ data: { dailyLogId: log.id, ...meal } }))) : [];
 
       const full = await prisma.dailyLog.findUnique({
         where: { id: log.id },
         include: { meals: { orderBy: { createdAt: 'asc' } } },
       });
-      return res.status(mealData ? 201 : 200).json({ log: full });
+      return res.status(hasMeal ? 201 : 200).json({ log: full, addedIds: createdMeals.map((meal) => meal.id) });
     }
 
     const id = first(req.query.id);

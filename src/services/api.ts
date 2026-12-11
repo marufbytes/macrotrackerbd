@@ -213,7 +213,10 @@ export const api = {
   login: (email: string, password: string) =>
     request<{ token: string; user: AuthUser }>('/api/auth?action=login', 'POST', { email, password }),
 
-  getProfile: () => request<{ profile: ServerProfile | null; user?: Pick<AuthUser, 'avatarUrl' | 'coverUrl'> | null }>('/api/profile'),
+  getProfile: () =>
+    request<{ profile: ServerProfile | null; user?: Pick<AuthUser, 'avatarUrl' | 'coverUrl'> | null }>(
+      `/api/profile?today=${encodeURIComponent(localToday())}`,
+    ),
   saveProfile: (profile: ServerProfile) => request<{ profile: ServerProfile }>('/api/profile', 'PUT', profile),
   saveProfilePhotos: (photos: { avatarUrl?: string | null; coverUrl?: string | null }) =>
     request<{ user: Pick<AuthUser, 'avatarUrl' | 'coverUrl'> }>('/api/profile', 'PUT', photos),

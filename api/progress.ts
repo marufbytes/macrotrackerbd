@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { prisma } from './_lib/prisma.js';
 import { handleError, isDate, methodNotAllowed, requireUserId, todayString } from './_lib/auth.js';
+import { ensureDailyWeight } from './_lib/weight.js';
 
 const addDays = (date: string, delta: number): string => {
   const d = new Date(`${date}T00:00:00Z`);
@@ -38,9 +39,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (q(req.query.streakOnly)) {
       return res.status(200).json({ streak: await computeStreak(userId, today) });
     }
-    const since = new Date();
-    since.setUTCDate(since.getUTCDate() - 29);
-    const sinceStr = since.toISOString().slice(0, 10);
+    const sinceStr = addDays(today, -29);
+    await ensureDailyWeight(userId, today).catch(() => undefined);
 
     const [logs, weights] = await Promise.all([
       prisma.dailyLog.findMany({

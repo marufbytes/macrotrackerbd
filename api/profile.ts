@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { prisma } from './_lib/prisma.js';
 import { HttpError, handleError, isDate, methodNotAllowed, num, requireUserId, todayString } from './_lib/auth.js';
+import { ensureDailyWeight } from './_lib/weight.js';
 import customFoods from './_lib/routes/custom-foods.js';
 
 function str(value: unknown, field: string): string {
@@ -34,10 +35,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const userId = requireUserId(req);
 
     if (req.method === 'GET') {
+      const todayParam = Array.isArray(req.query.today) ? req.query.today[0] : req.query.today;
+      const today = isDate(todayParam) ? todayParam : todayString();
       const [profile, user] = await Promise.all([
         prisma.profile.findUnique({ where: { userId } }),
         prisma.user.findUnique({ where: { id: userId }, select: { avatarUrl: true, coverUrl: true } }),
       ]);
+      if (profile && profile.weightKg > 0) {
+        await ensureDailyWeight(userId, today, profile.weightKg).catch(() => undefined);
+      }
       return res.status(200).json({ profile, user });
     }
 

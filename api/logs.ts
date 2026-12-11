@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { prisma } from './_lib/prisma.js';
 import { HttpError, handleError, isDate, methodNotAllowed, num, requireUserId } from './_lib/auth.js';
+import { ensureDailyWeight } from './_lib/weight.js';
 
 const first = (v: unknown) => (Array.isArray(v) ? v[0] : v);
 
@@ -58,6 +59,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         update: waterMl !== undefined ? { waterMl } : {},
       });
       const createdMeals = mealData.length ? await prisma.$transaction(mealData.map((meal) => prisma.mealItem.create({ data: { dailyLogId: log.id, ...meal } }))) : [];
+      await ensureDailyWeight(userId, date).catch(() => undefined);
 
       const full = await prisma.dailyLog.findUnique({
         where: { id: log.id },

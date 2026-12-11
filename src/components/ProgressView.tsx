@@ -95,10 +95,51 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
   const maxLoggedCalories = Math.max(0, ...calorieData.map((d) => d.calories));
   const calorieDomainMax = Math.max(1, Math.ceil(Math.max(maxLoggedCalories, targetCalories) * 1.15));
 
-  const weightData = useMemo(
-    () => (data?.weights ?? []).map((w) => ({ date: w.date, label: shortDate(w.date), weight: w.weightKg })),
-    [data],
-  );
+  const paddedDomain = (values: number[], pad: number): [number, number] => {
+    if (!values.length) return [0, 1];
+    return [Math.floor(Math.min(...values) - pad), Math.ceil(Math.max(...values) + pad)];
+  };
+
+  const trendData = useMemo(() => {
+    const windowKeys = last30Keys();
+    const windowStart = windowKeys[0];
+    const today = windowKeys[windowKeys.length - 1];
+    const weightByDate = new Map<string, number>();
+    const activeDates = new Set<string>();
+
+    for (const w of data?.weights ?? []) {
+      if (w.weightKg > 0) {
+        weightByDate.set(w.date, w.weightKg);
+        if (w.date >= windowStart && w.date <= today) activeDates.add(w.date);
+      }
+    }
+    for (const d of data?.daily ?? []) {
+      if ((d.calories > 0 || d.waterMl > 0) && d.date >= windowStart && d.date <= today) {
+        activeDates.add(d.date);
+      }
+    }
+    if (report.weightKg > 0) activeDates.add(today);
+
+    const sortedDates = Array.from(activeDates).sort((a, b) => a.localeCompare(b));
+    const heightM = report.heightCm > 0 ? report.heightCm / 100 : 0;
+    let lastKnown: number | null = null;
+    const rows: { date: string; label: string; weight: number; bmi: number; bmr: number }[] = [];
+
+    for (const date of sortedDates) {
+      if (weightByDate.has(date)) lastKnown = weightByDate.get(date)!;
+      const w = lastKnown ?? (report.weightKg > 0 ? report.weightKg : null);
+      if (!w || w <= 0) continue;
+      const weight = Math.round(w * 10) / 10;
+      const bmi = heightM > 0 ? Math.round((w / (heightM * heightM)) * 10) / 10 : 0;
+      const bmr = Math.round(10 * w + 6.25 * report.heightCm - 5 * report.age + (report.gender === 'female' ? -161 : 5));
+      rows.push({ date, label: shortDate(date), weight, bmi, bmr });
+    }
+    return rows;
+  }, [data, report.weightKg, report.heightCm, report.age, report.gender]);
+
+  const weightDomain = useMemo(() => paddedDomain(trendData.map((d) => d.weight), 1), [trendData]);
+  const bmiDomain = useMemo(() => paddedDomain(trendData.map((d) => d.bmi), 1), [trendData]);
+  const bmrDomain = useMemo(() => paddedDomain(trendData.map((d) => d.bmr), 50), [trendData]);
 
   const macroAvg = useMemo(() => {
     const logged = (data?.daily ?? []).filter((d) => d.calories > 0);
@@ -198,35 +239,35 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div className={card}>
           <h3 className={title}><Activity className="h-4 w-4" /> BMI Trend</h3>
-          {weightData.length > 1 ? (
+          {trendData.length >= 2 ? (
             <div className="h-60">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={weightData.map((w) => ({ ...w, bmi: w.weight / ((report.heightCm / 100) ** 2) }))}>
+                <LineChart data={trendData}>
                   <CartesianGrid stroke={grid} strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="label" tick={tick} axisLine={false} tickLine={false} />
-                  <YAxis tick={tick} axisLine={false} tickLine={false} width={40} domain={['dataMin - 2', 'dataMax + 2']} />
+                  <YAxis tick={tick} axisLine={false} tickLine={false} width={40} domain={bmiDomain} />
                   <Tooltip contentStyle={tooltipStyle} labelFormatter={(_, payload) => payload?.[0]?.payload?.date ?? ''} formatter={(v) => [String(v), 'BMI']} />
                   <Line type="monotone" dataKey="bmi" name="BMI" stroke="#6366f1" strokeWidth={2} dot={{ r: 3 }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
-          ) : <div className="flex h-60 items-center justify-center text-sm text-slate-400">Add at least two weight entries to see your BMI trend.</div>}
+          ) : <div className="flex h-60 items-center justify-center text-sm text-slate-400">Log meals on at least two days to see your BMI trend.</div>}
         </div>
         <div className={card}>
           <h3 className={title}><Activity className="h-4 w-4" /> BMR Trend</h3>
-          {weightData.length > 1 ? (
+          {trendData.length >= 2 ? (
             <div className="h-60">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={weightData.map((w) => ({ ...w, bmr: Math.round(10 * w.weight + 6.25 * report.heightCm - 5 * report.age + (report.gender === 'female' ? -161 : 5)) }))}>
+                <LineChart data={trendData}>
                   <CartesianGrid stroke={grid} strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="label" tick={tick} axisLine={false} tickLine={false} />
-                  <YAxis tick={tick} axisLine={false} tickLine={false} width={48} domain={['dataMin - 100', 'dataMax + 100']} />
+                  <YAxis tick={tick} axisLine={false} tickLine={false} width={48} domain={bmrDomain} />
                   <Tooltip contentStyle={tooltipStyle} labelFormatter={(_, payload) => payload?.[0]?.payload?.date ?? ''} formatter={(v) => [`${v} kcal/day`, 'BMR']} />
                   <Line type="monotone" dataKey="bmr" name="BMR" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
-          ) : <div className="flex h-60 items-center justify-center text-sm text-slate-400">Add at least two weight entries to see your BMR trend.</div>}
+          ) : <div className="flex h-60 items-center justify-center text-sm text-slate-400">Log meals on at least two days to see your BMR trend.</div>}
         </div>
       </div>
 
@@ -235,10 +276,10 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
           <h3 className={title}>
             <Scale className="h-4 w-4" /> Weight Trend
           </h3>
-          {weightData.length > 0 ? (
+          {trendData.length > 0 ? (
             <div className="h-60">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={weightData}>
+                <LineChart data={trendData}>
                   <CartesianGrid stroke={grid} strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="label" tick={tick} axisLine={false} tickLine={false} />
                   <YAxis
@@ -246,10 +287,10 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
                     axisLine={false}
                     tickLine={false}
                     width={40}
-                    domain={['dataMin - 2', 'dataMax + 2']}
+                    domain={weightDomain}
                     tickFormatter={(v) => String(Math.round(Number(v)))}
                   />
-                  <Tooltip contentStyle={tooltipStyle} formatter={(v) => `${v} kg`} />
+                  <Tooltip contentStyle={tooltipStyle} labelFormatter={(_, payload) => payload?.[0]?.payload?.date ?? ''} formatter={(v) => [`${v} kg`, 'Weight']} />
                   <Line type="monotone" dataKey="weight" name="Weight" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} />
                 </LineChart>
               </ResponsiveContainer>

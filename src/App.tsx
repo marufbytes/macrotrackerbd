@@ -93,8 +93,8 @@ export default function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [syncError, setSyncError] = useState('');
 
-  // Guest logs are ephemeral except for explicit demo/custom-food data; account data comes from the server.
-  const [guestProfile, setGuestProfile] = useState<UserProfile>(DEFAULT_PROFILE);
+  // Guest profile persists across reloads/midnight; guest logs are ephemeral unless demo data is active.
+  const [guestProfile, setGuestProfile] = useLocalStorage<UserProfile>('macrotracker_profile', DEFAULT_PROFILE);
   const [guestAvatarUrl, setGuestAvatarUrl] = useLocalStorage<string | null>('mt_guest_avatar', null);
   const [guestCoverUrl, setGuestCoverUrl] = useLocalStorage<string | null>('mt_guest_cover', null);
   const [guestDay, setGuestDay] = useState<DayState>(() => freshDay());
@@ -180,6 +180,17 @@ export default function App() {
     setSyncError('');
   };
 
+  const saveAccountProfile = useCallback((next: UserProfile) => {
+    const key = JSON.stringify(next);
+    if (key === lastSyncedProfile.current || !isValidProfile(next)) return;
+    api
+      .saveProfile(toServerProfile(next, calcMetrics(next).targetCalories))
+      .then(() => {
+        lastSyncedProfile.current = key;
+      })
+      .catch((e) => setSyncError(errMsg(e)));
+  }, []);
+
   // Load account profile on login (seed it from the guest profile if none saved yet).
   useEffect(() => {
     if (!user) return;
@@ -212,21 +223,14 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
-  // Debounced profile save.
+  // Fallback debounced sync if profile state changes after hydration.
   useEffect(() => {
     if (!user || !profileReady) return;
     const key = JSON.stringify(accountProfile);
     if (key === lastSyncedProfile.current || !isValidProfile(accountProfile)) return;
-    const t = setTimeout(() => {
-      api
-        .saveProfile(toServerProfile(accountProfile, calcMetrics(accountProfile).targetCalories))
-        .then(() => {
-          lastSyncedProfile.current = key;
-        })
-        .catch((e) => setSyncError(errMsg(e)));
-    }, 800);
+    const t = setTimeout(() => saveAccountProfile(accountProfile), 400);
     return () => clearTimeout(t);
-  }, [user, profileReady, accountProfile]);
+  }, [user, profileReady, accountProfile, saveAccountProfile]);
 
   // Load the selected day's log.
   useEffect(() => {
@@ -284,8 +288,12 @@ export default function App() {
   };
 
   const updateProfile = useCallback(
-    (patch: Partial<UserProfile>) => setProfile((p) => ({ ...p, ...patch })),
-    [setProfile],
+    (patch: Partial<UserProfile>) => {
+      const next = { ...profile, ...patch };
+      setProfile(next);
+      if (user && profileReady) saveAccountProfile(next);
+    },
+    [profile, setProfile, user, profileReady, saveAccountProfile],
   );
 
   const updateProfilePhoto = async (kind: 'avatarUrl' | 'coverUrl', value: string | null) => {

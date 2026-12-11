@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Activity, BadgeCheck, Cake, Camera, Flame, Mars, Ruler, Scale, Target, UserRound, Venus, X } from 'lucide-react';
 import type { UserProfile } from '../types';
 import { ACTIVITY_LEVELS, calcMetrics, getHeightCm, getWeightKg, GOALS } from '../utils/health';
-import { compressImage } from '../utils/imageCompress';
 import ProfileForm from './ProfileForm';
+import PhotoCropModal from './PhotoCropModal';
+
+const SUPPORTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 interface Props {
   profile: UserProfile;
@@ -27,6 +29,7 @@ export default function ProfileModal({ profile, name, email, avatarUrl, coverUrl
   const [cover, setCover] = useState(coverUrl);
   const [photoError, setPhotoError] = useState('');
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [pendingPhoto, setPendingPhoto] = useState<{ kind: 'avatarUrl' | 'coverUrl'; file: File } | null>(null);
   const [confirmAction, setConfirmAction] = useState<'reset' | 'delete' | 'clear-local' | null>(null);
   const [confirmPassword, setConfirmPassword] = useState('');
   const [actionError, setActionError] = useState('');
@@ -35,11 +38,13 @@ export default function ProfileModal({ profile, name, email, avatarUrl, coverUrl
   const coverInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !pendingPhoto) onClose();
+    };
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
-  }, [onClose]);
+  }, [onClose, pendingPhoto]);
   useEffect(() => setAvatar(avatarUrl), [avatarUrl]);
   useEffect(() => setCover(coverUrl), [coverUrl]);
 
@@ -48,17 +53,23 @@ export default function ProfileModal({ profile, name, email, avatarUrl, coverUrl
   const activity = ACTIVITY_LEVELS.find((a) => a.value === profile.activityLevel)?.label ?? 'Moderate';
   const closeEdit = () => { setDraft(profile); setEditing(false); };
   const save = () => { onSave(draft); setEditing(false); };
-  const choosePhoto = async (kind: 'avatarUrl' | 'coverUrl', file?: File) => {
+  const choosePhoto = (kind: 'avatarUrl' | 'coverUrl', file?: File) => {
     if (!file) return;
     setPhotoError('');
+    if (!SUPPORTED_IMAGE_TYPES.has(file.type)) {
+      setPhotoError('Choose a JPG, PNG, or WebP image.');
+      return;
+    }
+    setPendingPhoto({ kind, file });
+  };
+  const saveCroppedPhoto = async (dataUrl: string) => {
+    if (!pendingPhoto) return;
+    const { kind } = pendingPhoto;
     setPhotoBusy(true);
     try {
-      const [width, height] = kind === 'avatarUrl' ? [256, 256] : [1200, 400];
-      const compressed = await compressImage(file, width, height);
-      if (kind === 'avatarUrl') setAvatar(compressed); else setCover(compressed);
-      await onPhotoChange(kind, compressed);
-    } catch (error) {
-      setPhotoError(error instanceof Error ? error.message : 'Could not save this photo.');
+      await onPhotoChange(kind, dataUrl);
+      if (kind === 'avatarUrl') setAvatar(dataUrl); else setCover(dataUrl);
+      setPendingPhoto(null);
     } finally {
       setPhotoBusy(false);
     }
@@ -102,8 +113,8 @@ export default function ProfileModal({ profile, name, email, avatarUrl, coverUrl
           <button onClick={() => avatarInput.current?.click()} disabled={photoBusy} aria-label="Change avatar" className="absolute -bottom-1 -right-1 rounded-full border-2 border-white bg-emerald-600 p-1.5 text-white shadow dark:border-slate-900"><Camera className="h-3 w-3" /></button>
           {avatar && <button onClick={() => void removePhoto('avatarUrl')} aria-label="Remove avatar" className="absolute -bottom-1 -left-1 rounded-full border-2 border-white bg-slate-700 p-1.5 text-white shadow dark:border-slate-900"><X className="h-3 w-3" /></button>}
         </div>
-        <input ref={avatarInput} type="file" accept="image/*" className="hidden" onChange={(e) => { void choosePhoto('avatarUrl', e.target.files?.[0]); e.target.value = ''; }} />
-        <input ref={coverInput} type="file" accept="image/*" className="hidden" onChange={(e) => { void choosePhoto('coverUrl', e.target.files?.[0]); e.target.value = ''; }} />
+        <input ref={avatarInput} type="file" accept="image/*" className="hidden" onChange={(e) => { choosePhoto('avatarUrl', e.target.files?.[0]); e.target.value = ''; }} />
+        <input ref={coverInput} type="file" accept="image/*" className="hidden" onChange={(e) => { choosePhoto('coverUrl', e.target.files?.[0]); e.target.value = ''; }} />
       </div>
       <div className="px-5 pb-6 pt-14 sm:px-7">
         {photoError && <p role="alert" className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">{photoError}</p>}
@@ -120,6 +131,14 @@ export default function ProfileModal({ profile, name, email, avatarUrl, coverUrl
         </>}
       </div>
     </div>
+    {pendingPhoto && (
+      <PhotoCropModal
+        file={pendingPhoto.file}
+        kind={pendingPhoto.kind}
+        onSave={saveCroppedPhoto}
+        onCancel={() => setPendingPhoto(null)}
+      />
+    )}
     {confirmAction && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-4" onClick={(event) => { event.stopPropagation(); if (!actionBusy) setConfirmAction(null); }}><div role="alertdialog" aria-modal="true" onClick={(event) => event.stopPropagation()} className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900"><h3 className="text-lg font-bold">{confirmAction === 'reset' ? 'Reset all logs?' : confirmAction === 'delete' ? 'Delete your account?' : 'Clear local data?'}</h3><p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{confirmAction === 'reset' ? 'This permanently removes all meal, water, and weight history. Your profile and custom foods stay.' : confirmAction === 'delete' ? 'This permanently deletes your account and all associated data. This cannot be undone.' : 'This clears guest profile, logs, demo data, photos, and custom foods from this device.'}</p>{confirmAction === 'delete' && <label className="mt-4 block text-xs font-semibold text-slate-500">Current password<input type="password" autoComplete="current-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 focus:border-rose-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"/></label>}{actionError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">{actionError}</p>}<div className="mt-5 flex justify-end gap-2"><button onClick={() => { setConfirmAction(null); setConfirmPassword(''); }} disabled={actionBusy} className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold dark:border-slate-700">Cancel</button><button onClick={() => void runDataAction()} disabled={actionBusy || (confirmAction === 'delete' && !confirmPassword)} className={`rounded-xl px-3 py-2 text-sm font-bold text-white disabled:opacity-50 ${confirmAction === 'delete' || confirmAction === 'clear-local' ? 'bg-rose-600 hover:bg-rose-500' : 'bg-amber-600 hover:bg-amber-500'}`}>{actionBusy ? 'Working…' : confirmAction === 'reset' ? 'Reset Logs' : confirmAction === 'delete' ? 'Delete Account' : 'Clear Local Data'}</button></div></div></div>}
   </div>;
 }

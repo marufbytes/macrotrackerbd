@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Loader2, X } from 'lucide-react';
+import { Eye, EyeOff, Loader2, X } from 'lucide-react';
 import { api } from '../services/api';
 import type { AuthUser } from '../services/api';
 
@@ -28,11 +28,18 @@ export default function AuthModal({ open, onClose, onAuthenticated }: Props) {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Always reopen with the password hidden
+  useEffect(() => {
+    if (!open) setShowPassword(false);
+  }, [open]);
 
   if (!open) return null;
 
   const switchMode = (m: Mode) => {
     setMode(m);
+    setShowPassword(false);
     setOtp('');
     setPassword('');
     setCodeSent(false);
@@ -81,7 +88,7 @@ export default function AuthModal({ open, onClose, onAuthenticated }: Props) {
   const title = { login: 'Welcome back', signup: 'Create account', forgot: 'Reset password' }[mode];
   const submitLabel = { login: 'Log In', signup: 'Create Account', forgot: codeSent ? 'Reset Password' : 'Send Code' }[mode];
   const showOtp = mode === 'signup' || (mode === 'forgot' && codeSent);
-  const showPassword = mode !== 'forgot' || codeSent;
+  const showPasswordField = mode !== 'forgot' || codeSent;
 
   return (
     <div
@@ -163,18 +170,28 @@ export default function AuthModal({ open, onClose, onAuthenticated }: Props) {
             </div>
           )}
 
-          {showPassword && (
+          {showPasswordField && (
             <div>
               <label className={labelCls}>{mode === 'forgot' ? 'New password' : 'Password'}</label>
-              <input
-                type="password"
-                className={inputCls}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                minLength={mode === 'login' ? undefined : 6}
-                required
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  className={`${inputCls} pr-10`}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  minLength={mode === 'login' ? undefined : 6}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
           )}
 

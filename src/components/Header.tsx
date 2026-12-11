@@ -1,4 +1,4 @@
-import { Flame, LogIn, LogOut, Moon, Sun, Target } from 'lucide-react';
+import { Flame, LogIn, LogOut, Moon, Sun } from 'lucide-react';
 import type { AuthUser } from '../services/api';
 
 interface Props {
@@ -18,9 +18,11 @@ export default function Header({ isDark, onToggleTheme, user, onLoginClick, onLo
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/80 backdrop-blur-md transition-colors duration-300 dark:border-slate-800 dark:bg-slate-900/80">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-indigo-100 p-2 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400">
-            <Target className="h-6 w-6" />
-          </div>
+          <img
+            src="/pwa-192x192.png"
+            alt="MacroTracker BD"
+            className="h-10 w-10 rounded-xl bg-white object-cover p-0.5 shadow-sm"
+          />
           <div>
             <h1 className="text-lg font-bold leading-tight tracking-tight sm:text-xl">MacroTracker BD</h1>
             <p className="hidden text-xs text-slate-500 dark:text-slate-400 sm:block">Bangladeshi meal and macro tracker</p>

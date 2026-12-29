@@ -30,7 +30,7 @@ export default function Header({ isDark, onToggleTheme, user, onLoginClick, onLo
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {(user || demoMode) && <span title={`${streak}-day logging streak${demoMode ? ' in demo data' : ''}`} className={`flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-bold ${streak > 0 ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400' : 'bg-[#E2EBE7] text-[#4A5D57] dark:bg-[#131C21] dark:text-slate-500'}`}><Flame className="h-4 w-4" /> {streak}<span className="hidden sm:inline">{streak === 1 ? 'day' : 'days'}</span></span>}
+          {(user || demoMode) && <span title={`${streak}-day logging streak${demoMode ? ' in demo data' : ''}`} className={`flex items-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-bold ${streak > 0 ? 'border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-400' : 'border-transparent bg-[#E2EBE7] text-[#4A5D57] dark:bg-[#131C21] dark:text-slate-500'}`}><Flame className="h-4 w-4" /> {streak}<span className="hidden sm:inline">{streak === 1 ? 'day' : 'days'}</span></span>}
           {user ? (
             <>
               <span className="hidden max-w-[10rem] truncate text-sm font-semibold text-[#0F1F1C] dark:text-slate-200 sm:inline">

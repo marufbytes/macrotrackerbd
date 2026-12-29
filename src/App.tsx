@@ -49,12 +49,15 @@ interface DayState {
 
 const freshDay = (date = todayKey()): DayState => ({ date, meals: emptyMealLog(), waterMl: 0 });
 
+const MEAL_BADGE_CLS =
+  'bg-emerald-100 text-emerald-700 dark:border dark:border-emerald-500/20 dark:bg-emerald-500/15 dark:text-emerald-400';
+
 const MEAL_SLOTS: { key: MealKey; label: string; icon: LucideIcon; badgeClass: string }[] = [
-  { key: 'breakfast', label: 'Breakfast', icon: Coffee, badgeClass: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400' },
-  { key: 'lunch', label: 'Lunch', icon: Sun, badgeClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400' },
-  { key: 'dinner', label: 'Dinner', icon: Moon, badgeClass: 'bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-400' },
-  { key: 'snacks', label: 'Snacks - Day', icon: Apple, badgeClass: 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400' },
-  { key: 'snacks_night', label: 'Snacks - Night', icon: Moon, badgeClass: 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400' },
+  { key: 'breakfast', label: 'Breakfast', icon: Coffee, badgeClass: MEAL_BADGE_CLS },
+  { key: 'lunch', label: 'Lunch', icon: Sun, badgeClass: MEAL_BADGE_CLS },
+  { key: 'dinner', label: 'Dinner', icon: Moon, badgeClass: MEAL_BADGE_CLS },
+  { key: 'snacks', label: 'Snacks - Day', icon: Apple, badgeClass: MEAL_BADGE_CLS },
+  { key: 'snacks_night', label: 'Snacks - Night', icon: Moon, badgeClass: MEAL_BADGE_CLS },
 ];
 
 type Tab = 'tracker' | 'progress';

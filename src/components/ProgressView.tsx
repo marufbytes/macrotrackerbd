@@ -4,6 +4,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   ComposedChart,
   Legend,
   Line,
@@ -88,6 +89,7 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
   };
   const tick = { fontSize: 11, fill: isDark ? '#94a3b8' : '#64748b' };
   const grid = isDark ? '#1e293b' : '#e2e8f0';
+  const targetLineColor = isDark ? '#94A3B8' : '#64748B';
 
   const calorieData = useMemo(() => {
     const byDate = new Map((data?.daily ?? []).map((d) => [d.date, d.calories]));
@@ -212,28 +214,42 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
                 content={({ active, payload, label }) => {
                   if (!active || !payload?.length) return null;
                   const consumed = Number(payload[0]?.value ?? 0);
+                  const over = consumed > targetCalories;
                   return (
                     <div className="rounded-lg border px-3 py-2 text-xs shadow-lg" style={tooltipStyle}>
                       <p className="mb-1 font-semibold">{label}</p>
-                      <p className="text-indigo-500">Consumed: {consumed} kcal</p>
-                      <p style={{ color: '#38bdf8' }}>Target: {targetCalories} kcal</p>
+                      <p className="font-semibold" style={{ color: over ? '#F59E0B' : '#10B981' }}>
+                        Consumed: {consumed} kcal
+                      </p>
+                      <p style={{ color: targetLineColor }}>Target: {targetCalories} kcal</p>
                     </div>
                   );
                 }}
               />
-              <Bar dataKey="calories" name="Consumed" fill="#6366f1" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="calories" name="Consumed" radius={[4, 4, 0, 0]}>
+                {calorieData.map((entry) => (
+                  <Cell key={entry.date} fill={entry.calories > entry.target ? '#F59E0B' : '#10B981'} />
+                ))}
+              </Bar>
               <ReferenceLine
                 y={targetCalories}
-                stroke="#38bdf8"
+                stroke={targetLineColor}
                 strokeDasharray="5 4"
-                label={{ value: `Target ${targetCalories} kcal`, fill: '#38bdf8', fontSize: 11, position: 'insideTopRight' }}
+                label={{ value: `Target ${targetCalories} kcal`, fill: targetLineColor, fontSize: 11, fontWeight: 600, position: 'insideTopRight' }}
               />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
-        <div className="mt-2 flex justify-center gap-5 text-xs font-semibold text-[#4A5D57] dark:text-slate-300">
-          <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-indigo-500" /> Consumed</span>
-          <span className="flex items-center gap-2"><span className="w-6 border-t-2 border-dashed" style={{ borderColor: '#38bdf8' }} /> Target</span>
+        <div className="mt-2 flex flex-wrap justify-center gap-5 text-xs font-semibold text-[#4A5D57] dark:text-slate-300">
+          <span className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: '#10B981' }} /> Within Target
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: '#F59E0B' }} /> Over Target
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="w-6 border-t-2 border-dashed" style={{ borderColor: targetLineColor }} /> Target
+          </span>
         </div>
       </div>
 

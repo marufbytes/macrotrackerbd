@@ -164,7 +164,7 @@ export default function PhotoCropModal({ file, kind, onSave, onCancel }: Props) 
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0B1114]/75 p-4 backdrop-blur-sm"
       onClick={(e) => {
         e.stopPropagation();
         if (!saving) onCancel();
@@ -175,12 +175,12 @@ export default function PhotoCropModal({ file, kind, onSave, onCancel }: Props) 
         aria-modal="true"
         aria-label="Adjust Photo"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+        className="w-full max-w-lg rounded-3xl border border-[#D5E0DB] bg-white p-5 text-[#0F1F1C] shadow-2xl dark:border-[#223139] dark:bg-[#131C21] dark:text-slate-100"
       >
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h3 className="text-lg font-bold">Adjust Photo</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[#4A5D57] dark:text-slate-400">
               Drag to reposition and scroll or use the slider to zoom.
             </p>
           </div>
@@ -188,7 +188,7 @@ export default function PhotoCropModal({ file, kind, onSave, onCancel }: Props) 
             onClick={onCancel}
             disabled={saving}
             aria-label="Close"
-            className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 disabled:opacity-50 dark:hover:bg-slate-800"
+            className="rounded-lg p-1.5 text-[#4A5D57] transition hover:bg-[#F4F8F6] disabled:opacity-50 dark:text-slate-400 dark:hover:bg-[#1A262D]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -273,7 +273,7 @@ export default function PhotoCropModal({ file, kind, onSave, onCancel }: Props) 
             type="button"
             onClick={onCancel}
             disabled={saving}
-            className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="rounded-xl border border-[#DCE7E2] bg-[#F4F8F6] px-4 py-2 text-sm font-semibold text-[#4A5D57] transition hover:bg-[#E2EBE7] disabled:opacity-50 dark:border-[#1F2D35] dark:bg-[#0E1519] dark:text-slate-300 dark:hover:bg-[#1A262D]"
           >
             Cancel
           </button>
@@ -281,7 +281,7 @@ export default function PhotoCropModal({ file, kind, onSave, onCancel }: Props) 
             type="button"
             onClick={() => void handleSave()}
             disabled={saving || !imgSize}
-            className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#047857] disabled:opacity-50"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             Save Photo

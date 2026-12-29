@@ -14,10 +14,10 @@ interface Props {
 type Mode = 'login' | 'signup' | 'forgot';
 
 const inputCls =
-  'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold focus:border-indigo-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950';
-const labelCls = 'mb-1.5 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400';
+  'w-full rounded-xl border border-[#DCE7E2] bg-[#F4F8F6] px-3 py-2.5 text-sm font-semibold text-[#0F1F1C] focus:border-[#059669] focus:outline-none dark:border-[#1F2D35] dark:bg-[#0E1519] dark:text-slate-100 dark:focus:border-emerald-500';
+const labelCls = 'mb-1.5 block text-xs font-semibold uppercase text-[#4A5D57] dark:text-slate-400';
 const smallBtn =
-  'shrink-0 rounded-xl border border-slate-200 bg-slate-100 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700';
+  'shrink-0 rounded-xl border border-[#DCE7E2] bg-[#E2EBE7] px-3 text-xs font-semibold text-[#0F1F1C] transition hover:bg-[#D5E0DB] disabled:opacity-60 dark:border-[#1F2D35] dark:bg-[#1A262D] dark:text-slate-200 dark:hover:bg-[#223139]';
 
 export default function AuthModal({ open, onClose, onAuthenticated, onExploreDemo }: Props) {
   const [mode, setMode] = useState<Mode>('login');
@@ -98,23 +98,23 @@ export default function AuthModal({ open, onClose, onAuthenticated, onExploreDem
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1114]/60 p-4 backdrop-blur-sm"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+      <div className="w-full max-w-sm rounded-2xl border border-[#D5E0DB] bg-white p-6 text-[#0F1F1C] shadow-xl dark:border-[#223139] dark:bg-[#131C21] dark:text-slate-100">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold">{title}</h2>
           <button
             onClick={onClose}
             aria-label="Close"
-            className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="rounded-lg p-1.5 text-[#4A5D57] transition hover:bg-[#F4F8F6] dark:text-slate-400 dark:hover:bg-[#1A262D]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {mode !== 'forgot' && (
-          <div className="mb-4 flex rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-950">
+          <div className="mb-4 flex rounded-xl border border-[#DCE7E2] bg-[#E2EBE7] p-1 dark:border-[#1F2D35] dark:bg-[#0E1519]">
             {(['login', 'signup'] as const).map((m) => (
               <button
                 key={m}
@@ -122,8 +122,8 @@ export default function AuthModal({ open, onClose, onAuthenticated, onExploreDem
                 onClick={() => switchMode(m)}
                 className={`flex-1 rounded-lg py-1.5 text-sm font-semibold transition ${
                   mode === m
-                    ? 'bg-indigo-600 text-white shadow'
-                    : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                    ? 'bg-[#059669] text-white shadow-sm'
+                    : 'text-[#4A5D57] hover:text-[#0F1F1C] dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
                 {m === 'login' ? 'Log In' : 'Sign Up'}
@@ -207,7 +207,7 @@ export default function AuthModal({ open, onClose, onAuthenticated, onExploreDem
             <button
               type="button"
               onClick={() => switchMode('forgot')}
-              className="text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+              className="text-xs font-semibold text-[#059669] hover:underline dark:text-emerald-400"
             >
               Forgot password?
             </button>
@@ -227,7 +227,7 @@ export default function AuthModal({ open, onClose, onAuthenticated, onExploreDem
           <button
             type="submit"
             disabled={busy}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#059669] py-2.5 text-sm font-bold text-white transition hover:bg-[#047857] disabled:opacity-60"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             {submitLabel}
@@ -237,18 +237,18 @@ export default function AuthModal({ open, onClose, onAuthenticated, onExploreDem
             <button
               type="button"
               onClick={() => switchMode('login')}
-              className="w-full text-center text-xs font-semibold text-slate-500 hover:underline dark:text-slate-400"
+              className="w-full text-center text-xs font-semibold text-[#4A5D57] hover:underline dark:text-slate-400"
             >
               Back to login
             </button>
           )}
         </form>
 
-        <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-center dark:border-emerald-500/20 dark:bg-emerald-500/5">
-          <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">Preview full charts &amp; meal logs without signing up</p>
-          <button type="button" onClick={onExploreDemo} className="mt-2 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-500">Explore with Demo Data</button>
+        <div className="mt-4 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-3 text-center dark:border-emerald-500/20 dark:bg-emerald-500/5">
+          <p className="text-xs font-semibold text-[#065F46] dark:text-slate-300">Preview full charts &amp; meal logs without signing up</p>
+          <button type="button" onClick={onExploreDemo} className="mt-2 rounded-lg bg-[#059669] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#047857]">Explore with Demo Data</button>
         </div>
-        <p className="mt-3 text-center text-[11px] text-slate-500 dark:text-slate-400">Guest data stays on this device.</p>
+        <p className="mt-3 text-center text-[11px] text-[#4A5D57] dark:text-slate-400">Guest data stays on this device.</p>
       </div>
     </div>
   );

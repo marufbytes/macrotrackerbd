@@ -19,7 +19,7 @@ const STEPS: GuideStep[] = [
     num: 1,
     title: 'Set Up Your Profile & Custom Photos',
     Icon: UserRound,
-    color: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400',
+    color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400',
     points: [
       {
         lead: 'Body metrics & goals:',
@@ -87,7 +87,7 @@ const STEPS: GuideStep[] = [
     num: 5,
     title: 'Account Security, Guest Demo Mode & App Install',
     Icon: ShieldCheck,
-    color: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400',
+    color: 'bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-400',
     points: [
       {
         lead: 'Security & data controls:',
@@ -114,7 +114,7 @@ export default function UserGuideModal({ onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0B1114]/60 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
@@ -122,16 +122,16 @@ export default function UserGuideModal({ onClose }: Props) {
         aria-modal="true"
         aria-label="User Guide"
         onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 sm:rounded-2xl"
+        className="flex w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-[#D5E0DB] bg-white text-[#0F1F1C] shadow-2xl dark:border-[#223139] dark:bg-[#131C21] dark:text-slate-100 sm:rounded-2xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+        <div className="flex items-center justify-between border-b border-[#D5E0DB] px-5 py-4 dark:border-[#223139]">
           <div className="flex items-center gap-2.5">
-            <div className="rounded-xl bg-indigo-50 p-2 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+            <div className="rounded-xl bg-[#ECFDF5] p-2 text-[#059669] dark:bg-emerald-500/15 dark:text-emerald-400">
               <BookOpen className="h-5 w-5" />
             </div>
             <div>
               <h2 className="text-lg font-bold leading-tight">Quick Start Guide</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#4A5D57] dark:text-slate-400">
                 Everything you need to get the most out of MacroTracker BD
               </p>
             </div>
@@ -139,7 +139,7 @@ export default function UserGuideModal({ onClose }: Props) {
           <button
             onClick={onClose}
             aria-label="Close"
-            className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="rounded-lg p-1.5 text-[#4A5D57] transition hover:bg-[#F4F8F6] dark:text-slate-400 dark:hover:bg-[#1A262D]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -149,23 +149,23 @@ export default function UserGuideModal({ onClose }: Props) {
           {STEPS.map(({ num, title, Icon, color, points }) => (
             <section
               key={num}
-              className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/50"
+              className="rounded-2xl border border-[#DCE7E2] bg-[#F4F8F6] p-4 dark:border-[#1F2D35] dark:bg-[#0E1519]"
             >
               <div className="mb-2.5 flex items-center gap-2.5">
                 <div className={`rounded-xl p-2 ${color}`}>
                   <Icon className="h-4 w-4" />
                 </div>
                 <h3 className="text-sm font-bold">
-                  <span className="mr-1.5 text-indigo-600 dark:text-indigo-400">{num}.</span>
+                  <span className="mr-1.5 text-[#059669] dark:text-emerald-400">{num}.</span>
                   {title}
                 </h3>
               </div>
-              <ul className="space-y-1.5 pl-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              <ul className="space-y-1.5 pl-1 text-xs leading-relaxed text-[#4A5D57] dark:text-slate-300">
                 {points.map((pt) => (
                   <li key={pt.lead} className="flex gap-2">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" />
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#059669]" />
                     <span>
-                      <strong className="font-semibold text-slate-800 dark:text-slate-100">{pt.lead}</strong> {pt.text}
+                      <strong className="font-semibold text-[#0F1F1C] dark:text-slate-100">{pt.lead}</strong> {pt.text}
                     </span>
                   </li>
                 ))}
@@ -174,10 +174,10 @@ export default function UserGuideModal({ onClose }: Props) {
           ))}
         </div>
 
-        <div className="flex items-center justify-end border-t border-slate-200 px-5 py-3.5 dark:border-slate-800">
+        <div className="flex items-center justify-end border-t border-[#D5E0DB] px-5 py-3.5 dark:border-[#223139]">
           <button
             onClick={onClose}
-            className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-500"
+            className="rounded-xl bg-[#059669] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#047857]"
           >
             Got It, Let&apos;s Start
           </button>

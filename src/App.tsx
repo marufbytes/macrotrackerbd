@@ -49,12 +49,12 @@ interface DayState {
 
 const freshDay = (date = todayKey()): DayState => ({ date, meals: emptyMealLog(), waterMl: 0 });
 
-const MEAL_SLOTS: { key: MealKey; label: string; icon: LucideIcon }[] = [
-  { key: 'breakfast', label: 'Breakfast', icon: Coffee },
-  { key: 'lunch', label: 'Lunch', icon: Sun },
-  { key: 'dinner', label: 'Dinner', icon: Moon },
-  { key: 'snacks', label: 'Snacks - Day', icon: Apple },
-  { key: 'snacks_night', label: 'Snacks - Night', icon: Moon },
+const MEAL_SLOTS: { key: MealKey; label: string; icon: LucideIcon; badgeClass: string }[] = [
+  { key: 'breakfast', label: 'Breakfast', icon: Coffee, badgeClass: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400' },
+  { key: 'lunch', label: 'Lunch', icon: Sun, badgeClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400' },
+  { key: 'dinner', label: 'Dinner', icon: Moon, badgeClass: 'bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-400' },
+  { key: 'snacks', label: 'Snacks - Day', icon: Apple, badgeClass: 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400' },
+  { key: 'snacks_night', label: 'Snacks - Night', icon: Moon, badgeClass: 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400' },
 ];
 
 type Tab = 'tracker' | 'progress';
@@ -570,13 +570,13 @@ export default function App() {
   const tabCls = (t: Tab) =>
     `flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
       tab === t
-        ? 'bg-indigo-600 text-white shadow'
-        : 'text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800'
+        ? 'bg-[#059669] text-white shadow-sm'
+        : 'bg-white text-[#4A5D57] hover:bg-white/80 hover:text-[#0F1F1C] dark:bg-[#0E1519] dark:text-slate-300 dark:hover:bg-[#1A262D]'
     }`;
 
   return (
     <div className={isDark ? 'dark' : ''}>
-      <div className="min-h-screen bg-slate-50 font-sans text-slate-900 transition-colors duration-300 dark:bg-slate-950 dark:text-slate-100">
+      <div className="min-h-screen bg-[#EEF3F1] font-sans text-[#0F1F1C] transition-colors duration-300 dark:bg-[#0B1114] dark:text-slate-100">
         <Header
           isDark={isDark}
           onToggleTheme={() => setIsDark((v) => !v)}
@@ -589,7 +589,7 @@ export default function App() {
 
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           <div className="print-hidden mb-6 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#CFDCD6] bg-[#E2EBE7] p-1 dark:border-[#223139] dark:bg-[#131C21]">
                 <button className={tabCls('tracker')} onClick={() => setTab('tracker')}>
                   <Utensils className="h-4 w-4" /> Tracker
                 </button>
@@ -598,46 +598,46 @@ export default function App() {
                 </button>
               <button
                 onClick={() => setProfileOpen(true)}
-                className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-[#4A5D57] transition hover:bg-white/80 hover:text-[#0F1F1C] dark:bg-[#0E1519] dark:text-slate-300 dark:hover:bg-[#1A262D]"
               >
-                <User className="h-4 w-4 text-indigo-500" /> Profile
+                <User className="h-4 w-4 text-[#059669] dark:text-emerald-400" /> Profile
               </button>
               <button
                 onClick={() => setGuideOpen(true)}
-                className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-[#4A5D57] transition hover:bg-white/80 hover:text-[#0F1F1C] dark:bg-[#0E1519] dark:text-slate-300 dark:hover:bg-[#1A262D]"
               >
-                <HelpCircle className="h-4 w-4 text-indigo-500" /> Guide
+                <HelpCircle className="h-4 w-4 text-[#059669] dark:text-emerald-400" /> Guide
               </button>
               <button
                 onClick={() => setAboutOpen(true)}
-                className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-[#4A5D57] transition hover:bg-white/80 hover:text-[#0F1F1C] dark:bg-[#0E1519] dark:text-slate-300 dark:hover:bg-[#1A262D]"
               >
-                <Info className="h-4 w-4 text-indigo-500" /> About
+                <Info className="h-4 w-4 text-[#059669] dark:text-emerald-400" /> About
               </button>
             </div>
 
             {tab === 'tracker' && (
-              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#CFDCD6] bg-[#E2EBE7] p-1 dark:border-[#223139] dark:bg-[#131C21]">
                 <button
                   onClick={() => setRecipesOpen(true)}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="flex items-center gap-1.5 rounded-xl border border-[#DCE7E2] bg-white px-3 py-2 text-xs font-semibold text-[#4A5D57] transition hover:bg-white/80 hover:text-[#0F1F1C] dark:border-[#1F2D35] dark:bg-[#0E1519] dark:text-slate-300 dark:hover:bg-[#1A262D]"
                 >
-                  <BookOpen className="h-4 w-4 text-indigo-500" /> My Recipes
+                  <BookOpen className="h-4 w-4 text-[#059669] dark:text-emerald-400" /> My Recipes
                 </button>
                 <button
                   onClick={copyYesterday}
                   disabled={!user || copying || dayLoading}
                   title="Copy all meals from the previous day to the selected date"
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="flex items-center gap-1.5 rounded-xl border border-[#DCE7E2] bg-white px-3 py-2 text-xs font-semibold text-[#4A5D57] transition hover:bg-white/80 hover:text-[#0F1F1C] disabled:opacity-50 dark:border-[#1F2D35] dark:bg-[#0E1519] dark:text-slate-300 dark:hover:bg-[#1A262D]"
                 >
-                  {copying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4 text-indigo-500" />} Copy Yesterday
+                  {copying ? <Loader2 className="h-4 w-4 animate-spin text-[#059669] dark:text-emerald-400" /> : <Copy className="h-4 w-4 text-[#059669] dark:text-emerald-400" />} Copy Yesterday
                 </button>
-                <button onClick={clearDay} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 dark:text-slate-300 dark:hover:bg-rose-500/10 dark:hover:text-rose-400">
+                <button onClick={clearDay} className="flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-[#4A5D57] transition hover:bg-rose-50 hover:text-rose-600 dark:bg-[#0E1519] dark:text-slate-300 dark:hover:bg-rose-500/10 dark:hover:text-rose-400">
                   <RotateCcw className="h-4 w-4" /> Clear Day
                 </button>
-                {dayLoading && <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />}
-                <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold dark:border-slate-800 dark:bg-slate-900">
-                  <CalendarDays className="h-4 w-4 text-indigo-500" />
+                {dayLoading && <Loader2 className="h-4 w-4 animate-spin text-[#059669] dark:text-emerald-400" />}
+                <label className="flex items-center gap-2 rounded-xl border border-[#DCE7E2] bg-white px-3 py-1.5 text-sm font-semibold text-[#0F1F1C] dark:border-[#1F2D35] dark:bg-[#0E1519] dark:text-slate-100">
+                  <CalendarDays className="h-4 w-4 text-[#059669] dark:text-emerald-400" />
                   <input
                     type="date"
                     value={selectedDate}
@@ -649,7 +649,7 @@ export default function App() {
                 {selectedDate !== todayKey() && (
                   <button
                     onClick={() => setSelectedDate(todayKey())}
-                    className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                    className="rounded-xl border border-[#DCE7E2] bg-white px-3 py-2 text-xs font-semibold text-[#4A5D57] transition hover:bg-white/80 hover:text-[#0F1F1C] dark:border-[#1F2D35] dark:bg-[#0E1519] dark:text-slate-300 dark:hover:bg-[#1A262D]"
                   >
                     Today
                   </button>
@@ -659,15 +659,15 @@ export default function App() {
           </div>
 
           {tab === 'tracker' && !user && demoActive && (
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-              <p className="text-sm font-bold text-emerald-800 dark:text-emerald-300">Viewing Demo Data <span className="ml-1 text-xs font-medium text-emerald-700/80 dark:text-emerald-300/80">· Sample logs are saved on this device</span></p>
-              <button onClick={clearDemo} className="rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/30 dark:text-emerald-300 dark:hover:bg-emerald-500/10">Clear Demo Data</button>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+              <p className="text-sm font-bold text-[#065F46] dark:text-emerald-300">Viewing Demo Data <span className="ml-1 text-xs font-medium text-[#065F46]/80 dark:text-emerald-300/80">· Sample logs are saved on this device</span></p>
+              <button onClick={clearDemo} className="rounded-lg border border-[#A7F3D0] bg-white px-3 py-1.5 text-xs font-bold text-[#065F46] transition hover:bg-[#D1FAE5] dark:border-emerald-500/30 dark:bg-transparent dark:text-emerald-300 dark:hover:bg-emerald-500/10">Clear Demo Data</button>
             </div>
           )}
           {tab === 'tracker' && !user && !demoActive && mealCount === 0 && (
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-sky-50 p-4 dark:border-emerald-500/20 dark:from-emerald-500/10 dark:to-sky-500/10 sm:px-5">
-              <div><p className="font-bold">Explore with Demo Data</p><p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">Preview full charts &amp; meal logs without signing up</p></div>
-              <button onClick={exploreDemo} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-500">Explore with Demo Data</button>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#A7F3D0] bg-gradient-to-r from-[#ECFDF5] to-[#F4F9F7] p-4 shadow-[0_2px_10px_rgba(15,31,28,0.04)] dark:border-emerald-500/20 dark:from-[#101F1D] dark:to-[#131C21] sm:px-5">
+              <div><p className="font-bold text-[#0F1F1C] dark:text-slate-100">Explore with Demo Data</p><p className="mt-0.5 text-xs text-[#4A5D57] dark:text-slate-400">Preview full charts &amp; meal logs without signing up</p></div>
+              <button onClick={exploreDemo} className="rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#047857]">Explore with Demo Data</button>
             </div>
           )}
 
@@ -725,9 +725,9 @@ export default function App() {
                 />
               </div>
               <section className="space-y-4">
-                  <h2 className="flex items-center gap-2 border-b border-slate-200 pb-2 text-lg font-bold dark:border-slate-800">
-                    <Utensils className="h-5 w-5 text-indigo-500" /> Meal Log
-                    {user && <span className="text-sm font-medium text-slate-400">({selectedDate})</span>}
+                  <h2 className="flex items-center gap-2 border-b border-[#D5E0DB] pb-2 text-lg font-bold dark:border-[#223139]">
+                    <Utensils className="h-5 w-5 text-[#059669] dark:text-emerald-400" /> Meal Log
+                    {user && <span className="text-sm font-medium text-[#4A5D57] dark:text-slate-400">({selectedDate})</span>}
                   </h2>
                   <AiQuickLogInline
                     loggedIn={!!user}
@@ -748,6 +748,7 @@ export default function App() {
                       key={s.key}
                       label={s.label}
                       icon={s.icon}
+                      badgeClass={s.badgeClass}
                       items={day.meals[s.key]}
                       onAdd={() => { setStagedFoods([]); setModalMeal(s.key); }}
                       collapseTick={mealCollapseTick}
@@ -758,7 +759,7 @@ export default function App() {
                   </div>
                   <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
                   {MEAL_SLOTS.slice(3).map((s) => (
-                    <MealSection key={s.key} label={s.label} icon={s.icon} items={day.meals[s.key]} onAdd={() => { setStagedFoods([]); setModalMeal(s.key); }} collapseTick={mealCollapseTick} onSetServings={(id, v) => setServings(s.key, id, v)} onRemove={(id) => removeFood(s.key, id)} />
+                    <MealSection key={s.key} label={s.label} icon={s.icon} badgeClass={s.badgeClass} items={day.meals[s.key]} onAdd={() => { setStagedFoods([]); setModalMeal(s.key); }} collapseTick={mealCollapseTick} onSetServings={(id, v) => setServings(s.key, id, v)} onRemove={(id) => removeFood(s.key, id)} />
                   ))}
                   </div>
               </section>
@@ -766,7 +767,7 @@ export default function App() {
           )}
         </main>
 
-        <FoodSearchModal open={modalMeal !== null} mealLabel={modalLabel} onClose={closeModal} onSelect={stageFood} staged={stagedFoods} onStage={stageFood} onSetQuantity={(id, quantity) => setStagedFoods((items) => quantity <= 0 ? items.filter((item) => item.food.id !== id) : items.map((item) => item.food.id === id ? { ...item, quantity } : item))} onCommit={addFood} totalCalories={stagedFoods.reduce((sum, item) => sum + item.food.calories * item.quantity, 0)} customFoods={customFoods} onCreateCustomFood={createCustomFood} onDeleteCustomFood={deleteCustomFood} />
+        <FoodSearchModal open={modalMeal !== null} mealType={modalMeal} mealLabel={modalLabel} onClose={closeModal} onSelect={stageFood} staged={stagedFoods} onStage={stageFood} onSetQuantity={(id, quantity) => setStagedFoods((items) => quantity <= 0 ? items.filter((item) => item.food.id !== id) : items.map((item) => item.food.id === id ? { ...item, quantity } : item))} onCommit={addFood} totalCalories={stagedFoods.reduce((sum, item) => sum + item.food.calories * item.quantity, 0)} customFoods={customFoods} onCreateCustomFood={createCustomFood} onDeleteCustomFood={deleteCustomFood} />
         {guestPromptOpen && (
           <GuestPrompt
             onLogin={() => {

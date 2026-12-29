@@ -12,11 +12,11 @@ interface Props {
 }
 
 const btn =
-  'flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600 transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300';
+  'flex items-center gap-1.5 rounded-xl border border-[#CFDCD6] bg-[#F4F8F6] px-3 py-2 text-xs font-semibold text-[#4A5D57] transition hover:bg-[#E2EBE7] hover:text-[#0F1F1C] dark:border-[#223139] dark:bg-[#131C21] dark:text-slate-300 dark:hover:bg-[#1A262D]';
 
 export default function Header({ isDark, onToggleTheme, user, onLoginClick, onLogout, streak = 0, demoMode = false }: Props) {
   return (
-    <header className="print-hidden sticky top-0 z-30 border-b border-slate-200 bg-white/80 backdrop-blur-md transition-colors duration-300 dark:border-slate-800 dark:bg-slate-900/80">
+    <header className="print-hidden sticky top-0 z-30 border-b border-[#D6E2DD] bg-white/90 backdrop-blur-md transition-colors duration-300 dark:border-[#223139] dark:bg-[#0B1114]/90">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3">
           <img
@@ -26,17 +26,17 @@ export default function Header({ isDark, onToggleTheme, user, onLoginClick, onLo
           />
           <div>
             <h1 className="text-lg font-bold leading-tight tracking-tight sm:text-xl">MacroTracker BD</h1>
-            <p className="hidden text-xs text-slate-500 dark:text-slate-400 sm:block">Bangladeshi meal and macro tracker</p>
+            <p className="hidden text-xs text-[#4A5D57] dark:text-slate-400 sm:block">Bangladeshi meal and macro tracker</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {(user || demoMode) && <span title={`${streak}-day logging streak${demoMode ? ' in demo data' : ''}`} className={`flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-bold ${streak > 0 ? 'bg-orange-100 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400' : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500'}`}><Flame className="h-4 w-4" /> {streak}<span className="hidden sm:inline">{streak === 1 ? 'day' : 'days'}</span></span>}
+          {(user || demoMode) && <span title={`${streak}-day logging streak${demoMode ? ' in demo data' : ''}`} className={`flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-bold ${streak > 0 ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400' : 'bg-[#E2EBE7] text-[#4A5D57] dark:bg-[#131C21] dark:text-slate-500'}`}><Flame className="h-4 w-4" /> {streak}<span className="hidden sm:inline">{streak === 1 ? 'day' : 'days'}</span></span>}
           {user ? (
             <>
-              <span className="hidden max-w-[10rem] truncate text-sm font-semibold text-slate-700 dark:text-slate-200 sm:inline">
+              <span className="hidden max-w-[10rem] truncate text-sm font-semibold text-[#0F1F1C] dark:text-slate-200 sm:inline">
                 {user.name}
               </span>
-              <button onClick={onLogout} className={`${btn} hover:bg-slate-200 dark:hover:bg-slate-700`}>
+              <button onClick={onLogout} className={btn}>
                 <LogOut className="h-4 w-4" />
                 <span className="hidden sm:inline">Logout</span>
               </button>
@@ -44,7 +44,7 @@ export default function Header({ isDark, onToggleTheme, user, onLoginClick, onLo
           ) : (
             <button
               onClick={onLoginClick}
-              className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"
+              className="flex items-center gap-1.5 rounded-xl bg-[#059669] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#047857]"
             >
               <LogIn className="h-4 w-4" />
               <span>Log In</span>
@@ -53,7 +53,7 @@ export default function Header({ isDark, onToggleTheme, user, onLoginClick, onLo
           <button
             onClick={onToggleTheme}
             aria-label="Toggle dark mode"
-            className="rounded-xl border border-slate-200 bg-slate-100 p-2 text-slate-600 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            className="rounded-xl border border-[#CFDCD6] bg-[#F4F8F6] p-2 text-[#4A5D57] transition hover:bg-[#E2EBE7] hover:text-[#0F1F1C] dark:border-[#223139] dark:bg-[#131C21] dark:text-slate-300 dark:hover:bg-[#1A262D]"
           >
             {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
           </button>

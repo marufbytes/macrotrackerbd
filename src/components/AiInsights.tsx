@@ -11,11 +11,12 @@ interface Props {
   today: string;
 }
 
-const card = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900';
+const card =
+  'rounded-2xl border border-[#D5E0DB] bg-white p-5 shadow-[0_2px_10px_rgba(15,31,28,0.05)] dark:border-[#223139] dark:bg-[#131C21]';
 const title =
-  'mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400';
+  'mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[#4A5D57] dark:text-slate-400';
 const primaryBtn =
-  'flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50';
+  'flex items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#047857] disabled:opacity-50';
 const errBox =
   'mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400';
 
@@ -81,12 +82,12 @@ export default function AiInsights({ targetCalories, macroTargets, today }: Prop
         <h3 className={title}>
           <ShoppingBasket className="h-4 w-4" /> Budget Meal Suggester with Gemini
         </h3>
-        <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mb-3 text-xs text-[#4A5D57] dark:text-slate-400">
           Meal ideas that fit your budget and today's remaining calories and protein.
         </p>
         <div className="flex gap-2">
-          <label className="flex flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
-            <span className="font-semibold text-slate-500">৳</span>
+          <label className="flex flex-1 items-center gap-2 rounded-xl border border-[#DCE7E2] bg-[#F4F8F6] px-3 py-2 text-sm focus-within:border-[#059669] dark:border-[#1F2D35] dark:bg-[#0E1519] dark:focus-within:border-emerald-500">
+            <span className="font-semibold text-[#4A5D57] dark:text-slate-400">৳</span>
             <input
               type="number"
               min={20}
@@ -97,7 +98,7 @@ export default function AiInsights({ targetCalories, macroTargets, today }: Prop
               aria-label="Budget in BDT"
               className="w-full bg-transparent focus:outline-none"
             />
-            <span className="text-xs text-slate-400">BDT</span>
+            <span className="text-xs text-[#647871] dark:text-slate-400">BDT</span>
           </label>
           <button onClick={suggest} disabled={sugLoading} className={primaryBtn}>
             {sugLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Suggest
@@ -109,15 +110,15 @@ export default function AiInsights({ targetCalories, macroTargets, today }: Prop
         {suggestion && (
           <div className="mt-4 space-y-3">
             {remaining && (
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#4A5D57] dark:text-slate-400">
                 Remaining today: {remaining.cal} kcal · {remaining.protein} g protein
               </p>
             )}
-            {suggestion.meals.length === 0 && <p className="text-sm text-slate-400">No suggestions returned. Try a different budget.</p>}
+            {suggestion.meals.length === 0 && <p className="text-sm text-[#4A5D57] dark:text-slate-400">No suggestions returned. Try a different budget.</p>}
             {suggestion.meals.map((m, i) => (
               <div
                 key={i}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/40"
+                className="rounded-xl border border-[#DCE7E2] bg-[#F4F8F6] p-3 dark:border-[#1F2D35] dark:bg-[#0E1519]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <h4 className="text-sm font-bold">{m.name}</h4>
@@ -125,41 +126,41 @@ export default function AiInsights({ targetCalories, macroTargets, today }: Prop
                     ৳{m.costBdt}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{m.description}</p>
-                <p className="mt-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                <p className="mt-1 text-xs text-[#4A5D57] dark:text-slate-400">{m.description}</p>
+                <p className="mt-1 text-xs font-semibold text-[#059669] dark:text-emerald-400">
                   {m.calories} kcal · {m.protein} g protein
                 </p>
                 {m.ingredients.length > 0 && (
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{m.ingredients.join(', ')}</p>
+                  <p className="mt-1 text-xs text-[#4A5D57] dark:text-slate-400">{m.ingredients.join(', ')}</p>
                 )}
               </div>
             ))}
 
             {suggestion.bazarChecklist.length > 0 && (
               <div>
-                <h4 className="mb-1 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <h4 className="mb-1 text-xs font-bold uppercase tracking-wider text-[#4A5D57] dark:text-slate-400">
                   Bazar checklist
                 </h4>
-                <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm dark:divide-slate-800 dark:border-slate-800">
+                <ul className="divide-y divide-[#DCE7E2] rounded-xl border border-[#DCE7E2] bg-[#F4F8F6] text-sm dark:divide-[#1F2D35] dark:border-[#1F2D35] dark:bg-[#0E1519]">
                   {suggestion.bazarChecklist.map((b, i) => (
                     <li key={i} className="flex items-center justify-between gap-2 px-3 py-2">
                       <label className="flex min-w-0 items-center gap-2">
-                        <input type="checkbox" className="h-4 w-4 accent-indigo-600" />
+                        <input type="checkbox" className="h-4 w-4 accent-[#059669]" />
                         <span className="truncate">
-                          {b.item} <span className="text-xs text-slate-400">· {b.quantity}</span>
+                          {b.item} <span className="text-xs text-[#647871] dark:text-slate-400">· {b.quantity}</span>
                         </span>
                       </label>
-                      <span className="shrink-0 text-xs font-semibold text-slate-500">~৳{b.costBdt}</span>
+                      <span className="shrink-0 text-xs font-semibold text-[#4A5D57] dark:text-slate-400">~৳{b.costBdt}</span>
                     </li>
                   ))}
                 </ul>
-                <p className="mt-1 text-right text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-right text-xs font-semibold text-[#4A5D57] dark:text-slate-400">
                   Approx. total ৳{checklistTotal}
                 </p>
               </div>
             )}
-            {suggestion.note && <p className="text-xs italic text-slate-400">{suggestion.note}</p>}
-            <p className="text-[11px] text-slate-400">Prices are rough estimates and vary by area.</p>
+            {suggestion.note && <p className="text-xs italic text-[#4A5D57] dark:text-slate-400">{suggestion.note}</p>}
+            <p className="text-[11px] text-[#647871] dark:text-slate-500">Prices are rough estimates and vary by area.</p>
           </div>
         )}
       </div>
@@ -169,7 +170,7 @@ export default function AiInsights({ targetCalories, macroTargets, today }: Prop
         <h3 className={title}>
           <HeartPulse className="h-4 w-4" /> Weekly Coach from Gemini
         </h3>
-        <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mb-3 text-xs text-[#4A5D57] dark:text-slate-400">
           Habit tips based on what you actually ate over the last 7 days.
         </p>
         <button onClick={runCoach} disabled={coachLoading} className={primaryBtn}>
@@ -181,23 +182,23 @@ export default function AiInsights({ targetCalories, macroTargets, today }: Prop
 
         {coach && (
           <div className="mt-4 space-y-3">
-            {coach.summary && <p className="text-sm text-slate-600 dark:text-slate-300">{coach.summary}</p>}
+            {coach.summary && <p className="text-sm text-[#4A5D57] dark:text-slate-300">{coach.summary}</p>}
             {coach.tips.map((t, i) => (
               <div
                 key={i}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/40"
+                className="rounded-xl border border-[#DCE7E2] bg-[#F4F8F6] p-3 dark:border-[#1F2D35] dark:bg-[#0E1519]"
               >
                 <h4 className="flex items-center gap-2 text-sm font-bold">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-[11px] text-white">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#059669] text-[11px] text-white">
                     {i + 1}
                   </span>
                   {t.title}
                 </h4>
-                {t.insight && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t.insight}</p>}
-                <p className="mt-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">→ {t.action}</p>
+                {t.insight && <p className="mt-1 text-xs text-[#4A5D57] dark:text-slate-400">{t.insight}</p>}
+                <p className="mt-1 text-xs font-semibold text-[#059669] dark:text-emerald-400">→ {t.action}</p>
               </div>
             ))}
-            <p className="text-[11px] text-slate-400">Based on {coach.loggedDays} logged day(s) this week.</p>
+            <p className="text-[11px] text-[#647871] dark:text-slate-500">Based on {coach.loggedDays} logged day(s) this week.</p>
           </div>
         )}
       </div>

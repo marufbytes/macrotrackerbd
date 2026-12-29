@@ -38,7 +38,7 @@ const FEATURES: FeatureItem[] = [
   {
     title: 'Multi-Model AI Meal Logger (Text & Photo)',
     Icon: Sparkles,
-    color: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400',
+    color: 'bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-400',
     points: [
       'Natural-language Banglish and English text parsing (e.g., "2 cup bhaat, 1 piece rui mach, r dal") and food plate photo recognition.',
       'Powered by a resilient Gemini → Groq → OpenRouter fallback pipeline with per-user rate limiting.',
@@ -56,7 +56,7 @@ const FEATURES: FeatureItem[] = [
   {
     title: 'Custom Food Builder, Saved Recipes & Daily Shortcuts',
     Icon: BookOpen,
-    color: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400',
+    color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400',
     points: [
       'Create and save custom homemade or packaged foods with exact nutrition values (stored in Neon PostgreSQL for users and localStorage for guests).',
       'Quick access to My Recipes, one-click Copy Yesterday, and Clear Day controls.',
@@ -74,7 +74,7 @@ const FEATURES: FeatureItem[] = [
   {
     title: '30-Day Interactive Analytics & Auto Weight Sync',
     Icon: BarChart3,
-    color: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400',
+    color: 'bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-400',
     points: [
       'Interactive Recharts dashboards tracking 30-Day Calories vs. Target, Average Macros (g/day), Weight Trend, BMI Trend, and BMR Trend.',
       'Automatic daily weight syncing from your profile across active days plus daily logging streak tracking',
@@ -83,7 +83,7 @@ const FEATURES: FeatureItem[] = [
   {
     title: '30-Day Report Export (CSV & Print-Ready PDF)',
     Icon: FileDown,
-    color: 'bg-fuchsia-50 text-fuchsia-600 dark:bg-fuchsia-500/15 dark:text-fuchsia-400',
+    color: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400',
     points: [
       'One-click Download CSV (macrotracker-bd-report.csv) for spreadsheet analysis.',
       'Print / Save PDF report featuring a branded header, personal health summary, and 30-day breakdown table.',
@@ -110,7 +110,7 @@ const FEATURES: FeatureItem[] = [
   {
     title: 'Instant Guest Demo Mode, User Guide & Dark/Light PWA',
     Icon: Smartphone,
-    color: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400',
+    color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400',
     points: [
       'One-click "Explore with Demo Data" mode loading 10 days of realistic Bangladeshi meals, water logs, and progressive weight/BMI/BMR trends without signing up.',
       'First-time login User Guide onboarding, persistent Dark/Light Mode, and installable offline-capable PWA.',
@@ -131,7 +131,7 @@ export default function AboutModal({ onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0B1114]/60 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
@@ -139,9 +139,9 @@ export default function AboutModal({ onClose }: Props) {
         aria-modal="true"
         aria-label="About MacroTracker BD"
         onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 sm:rounded-2xl"
+        className="flex w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-[#D5E0DB] bg-white text-[#0F1F1C] shadow-2xl dark:border-[#223139] dark:bg-[#131C21] dark:text-slate-100 sm:rounded-2xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+        <div className="flex items-center justify-between border-b border-[#D5E0DB] px-5 py-4 dark:border-[#223139]">
           <div className="flex items-center gap-3">
             <img
               src="/pwa-192x192.png"
@@ -150,7 +150,7 @@ export default function AboutModal({ onClose }: Props) {
             />
             <div>
               <h2 className="text-lg font-bold leading-tight">About MacroTracker BD</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#4A5D57] dark:text-slate-400">
                 Bangladeshi nutrition, calorie &amp; macro tracker
               </p>
             </div>
@@ -158,39 +158,39 @@ export default function AboutModal({ onClose }: Props) {
           <button
             onClick={onClose}
             aria-label="Close"
-            className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="rounded-lg p-1.5 text-[#4A5D57] transition hover:bg-[#F4F8F6] dark:text-slate-400 dark:hover:bg-[#1A262D]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="max-h-[75vh] space-y-5 overflow-y-auto px-5 py-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-          <p className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 text-sm leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
-            <strong className="font-semibold text-slate-900 dark:text-white">MacroTracker BD</strong> is a full-stack
+          <p className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] p-4 text-sm leading-relaxed text-[#065F46] dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-slate-300">
+            <strong className="font-semibold text-[#0F1F1C] dark:text-white">MacroTracker BD</strong> is a full-stack
             Bangladeshi nutrition, calorie, and macro tracking web application and installable PWA built for everyday
             local diets, AI-assisted logging, automated health analytics, and goal tracking.
           </p>
 
           <div>
-            <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#4A5D57] dark:text-slate-400">
               Complete Feature Set
             </h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {FEATURES.map(({ title, points, Icon, color }) => (
                 <div
                   key={title}
-                  className="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950/40"
+                  className="rounded-2xl border border-[#DCE7E2] bg-[#F4F8F6] p-3.5 dark:border-[#1F2D35] dark:bg-[#0E1519]"
                 >
                   <div className="mb-2 flex items-center gap-2.5">
                     <div className={`shrink-0 rounded-lg p-1.5 ${color}`}>
                       <Icon className="h-4 w-4" />
                     </div>
-                    <h4 className="text-xs font-bold leading-snug text-slate-900 dark:text-slate-100">{title}</h4>
+                    <h4 className="text-xs font-bold leading-snug text-[#0F1F1C] dark:text-slate-100">{title}</h4>
                   </div>
-                  <ul className="space-y-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  <ul className="space-y-1.5 text-xs leading-relaxed text-[#4A5D57] dark:text-slate-400">
                     {points.map((point) => (
                       <li key={point} className="flex gap-1.5">
-                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-indigo-500" />
+                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#059669]" />
                         <span>{point}</span>
                       </li>
                     ))}
@@ -201,10 +201,10 @@ export default function AboutModal({ onClose }: Props) {
           </div>
         </div>
 
-        <div className="flex items-center justify-end border-t border-slate-200 px-5 py-3.5 dark:border-slate-800">
+        <div className="flex items-center justify-end border-t border-[#D5E0DB] px-5 py-3.5 dark:border-[#223139]">
           <button
             onClick={onClose}
-            className="rounded-xl bg-slate-100 px-5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            className="rounded-xl bg-[#059669] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#047857]"
           >
             Close
           </button>

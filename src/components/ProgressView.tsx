@@ -32,9 +32,10 @@ interface Props {
   refreshKey?: number;
 }
 
-const card = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900';
+const card =
+  'rounded-2xl border border-[#D5E0DB] bg-white p-5 shadow-[0_2px_10px_rgba(15,31,28,0.05)] dark:border-[#223139] dark:bg-[#131C21]';
 const title =
-  'mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400';
+  'mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[#4A5D57] dark:text-slate-400';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -162,14 +163,14 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
   if (!loggedIn) {
     return (
       <div className={`${card} flex flex-col items-center gap-3 py-12 text-center`}>
-        <Activity className="h-8 w-8 text-indigo-500" />
+        <Activity className="h-8 w-8 text-[#059669] dark:text-emerald-400" />
         <p className="text-sm font-semibold">Log in to track your progress over time.</p>
-        <p className="max-w-sm text-xs text-slate-500 dark:text-slate-400">
+        <p className="max-w-sm text-xs text-[#4A5D57] dark:text-slate-400">
           Progress charts use your saved daily logs and weight history, which are only stored for logged-in accounts.
         </p>
         <button
           onClick={onLoginClick}
-          className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+          className="flex items-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#047857]"
         >
           <LogIn className="h-4 w-4" /> Log In / Sign Up
         </button>
@@ -192,7 +193,7 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold">30-Day Progress Report</h2>
         {exportError && <span className="text-xs font-semibold text-rose-500">{exportError}</span>}
-        <div className="flex flex-wrap items-center gap-2"><span className="mr-1 text-xs font-semibold text-slate-500">Export Report</span><button disabled={!data} onClick={() => { if (!data) return; setExportError(''); try { downloadProgressCsv(reportRows); } catch { setExportError('Could not download the CSV.'); } }} className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"><Download className="h-4 w-4 text-indigo-500"/>Download CSV</button><button disabled={!data} onClick={() => window.print()} className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"><Printer className="h-4 w-4"/>Print / Save PDF</button></div>
+        <div className="flex flex-wrap items-center gap-2"><span className="mr-1 text-xs font-semibold text-[#4A5D57] dark:text-slate-400">Export Report</span><button disabled={!data} onClick={() => { if (!data) return; setExportError(''); try { downloadProgressCsv(reportRows); } catch { setExportError('Could not download the CSV.'); } }} className="flex items-center gap-1.5 rounded-xl border border-[#D5E0DB] bg-white px-3 py-2 text-xs font-semibold text-[#0F1F1C] transition hover:bg-[#F4F8F6] disabled:opacity-50 dark:border-[#223139] dark:bg-[#131C21] dark:text-slate-200 dark:hover:bg-[#1A262D]"><Download className="h-4 w-4 text-[#059669] dark:text-emerald-400"/>Download CSV</button><button disabled={!data} onClick={() => window.print()} className="flex items-center gap-1.5 rounded-xl bg-[#059669] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#047857] disabled:opacity-50"><Printer className="h-4 w-4"/>Print / Save PDF</button></div>
       </div>
       <div className={card}>
         <h3 className={title}>
@@ -230,7 +231,7 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
             </ComposedChart>
           </ResponsiveContainer>
         </div>
-        <div className="mt-2 flex justify-center gap-5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+        <div className="mt-2 flex justify-center gap-5 text-xs font-semibold text-[#4A5D57] dark:text-slate-300">
           <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-indigo-500" /> Consumed</span>
           <span className="flex items-center gap-2"><span className="w-6 border-t-2 border-dashed" style={{ borderColor: '#38bdf8' }} /> Target</span>
         </div>
@@ -328,7 +329,7 @@ export default function ProgressView({ loggedIn, isDark, targetCalories, macroTa
           ) : (
             <div className="flex h-60 items-center justify-center text-sm text-slate-400">No meals logged yet.</div>
           )}
-          <p className="mt-2 text-center text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-center text-[11px] text-[#4A5D57] dark:text-slate-400">
             Averages cover days with logged meals ({macroAvg.loggedDays} in the last 30 days).
           </p>
         </div>

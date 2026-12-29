@@ -13,9 +13,9 @@ interface Props {
 const COLORS = { protein: '#6366f1', carbs: '#10b981', fat: '#f59e0b' };
 
 const card =
-  'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900';
+  'rounded-2xl border border-[#D5E0DB] bg-white p-5 shadow-[0_2px_10px_rgba(15,31,28,0.05)] dark:border-[#223139] dark:bg-[#131C21]';
 const title =
-  'mb-2 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400';
+  'mb-2 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[#4A5D57] dark:text-slate-400';
 
 export default function MacroCharts({ totals, targetCalories, targets, mealCalories, isDark }: Props) {
   const tooltipStyle = {
@@ -72,10 +72,10 @@ export default function MacroCharts({ totals, targetCalories, targets, mealCalor
           </ResponsiveContainer>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             <div className="text-3xl font-extrabold leading-none">{Math.round(totals.calories)}</div>
-            <div className="text-xs text-slate-500 dark:text-slate-400">of {targetCalories} kcal</div>
+            <div className="text-xs text-[#4A5D57] dark:text-slate-400">of {targetCalories} kcal</div>
           </div>
         </div>
-        <p className={`mt-2 text-center text-xs font-semibold ${over ? 'text-rose-500' : 'text-slate-500 dark:text-slate-400'}`}>
+        <p className={`mt-2 text-center text-xs font-semibold ${over ? 'text-rose-500' : 'text-[#4A5D57] dark:text-slate-400'}`}>
           {over ? `${Math.round(totals.calories - targetCalories)} kcal over target` : `${Math.round(remaining)} kcal left`}
         </p>
       </div>
@@ -105,13 +105,13 @@ export default function MacroCharts({ totals, targetCalories, targets, mealCalor
         <div className="mt-2 space-y-1.5">
           {bars.map((b) => (
             <div key={b.label}>
-              <div className="flex justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              <div className="flex justify-between text-[11px] font-semibold text-[#4A5D57] dark:text-slate-400">
                 <span>{b.label}</span>
                 <span>
                   {Math.round(b.val)} / {b.target} g
                 </span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+              <div className="h-1.5 overflow-hidden rounded-full bg-[#E2EBE7] dark:bg-[#1F2D35]">
                 <div
                   className={`h-full rounded-full ${b.color} transition-all duration-500`}
                   style={{ width: `${Math.min(100, b.target ? (b.val / b.target) * 100 : 0)}%` }}

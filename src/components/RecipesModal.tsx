@@ -22,7 +22,7 @@ const MEALS = [
 ];
 
 const field =
-  'rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800';
+  'rounded-lg border border-[#DCE7E2] bg-white px-2 py-1.5 text-sm text-[#0F1F1C] focus:border-[#059669] focus:outline-none dark:border-[#1F2D35] dark:bg-[#0E1519] dark:text-slate-100 dark:focus:border-emerald-500';
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong');
 
@@ -197,18 +197,18 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0B1114]/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-label="My Recipes"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900 sm:rounded-2xl"
+        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-[#D5E0DB] bg-white text-[#0F1F1C] shadow-xl dark:border-[#223139] dark:bg-[#131C21] dark:text-slate-100 sm:rounded-2xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+        <div className="flex items-center justify-between border-b border-[#D5E0DB] px-5 py-4 dark:border-[#223139]">
           <h2 className="flex items-center gap-2 text-lg font-bold">
-            <BookOpen className="h-5 w-5 text-indigo-500" /> My Recipes
+            <BookOpen className="h-5 w-5 text-[#059669] dark:text-emerald-400" /> My Recipes
           </h2>
-          <button onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <button onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-[#4A5D57] hover:bg-[#F4F8F6] dark:text-slate-400 dark:hover:bg-[#1A262D]">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -226,12 +226,12 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
           {!building ? (
             <button
               onClick={() => setBuilding(true)}
-              className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
+              className="flex items-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#047857]"
             >
               <Plus className="h-4 w-4" /> New recipe
             </button>
           ) : (
-            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/40">
+            <div className="space-y-3 rounded-xl border border-[#DCE7E2] bg-[#F4F8F6] p-4 dark:border-[#1F2D35] dark:bg-[#0E1519]">
               <div className="flex gap-2">
                 <input
                   value={name}
@@ -240,7 +240,7 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
                   placeholder="Recipe name (e.g. Amar Khichuri)"
                   className={`${field} flex-1`}
                 />
-                <label className="flex items-center gap-1.5 text-xs text-slate-500">
+                <label className="flex items-center gap-1.5 text-xs text-[#4A5D57] dark:text-slate-400">
                   Servings
                   <input
                     type="number"
@@ -253,8 +253,8 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
                 </label>
               </div>
 
-              <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-500/30 dark:bg-indigo-500/5">
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300" htmlFor="recipe-ai-input">
+              <div className="space-y-2 rounded-xl border border-[#BDE5D6] bg-[#F0FDF9] p-3 dark:border-emerald-500/30 dark:bg-emerald-500/5">
+                <label className="block text-xs font-semibold text-[#065F46] dark:text-slate-300" htmlFor="recipe-ai-input">
                   Describe ingredients in Bangla, Banglish, or English
                 </label>
                 <textarea
@@ -269,7 +269,7 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
                 <button
                   onClick={calculateWithAi}
                   disabled={calculating || !aiDescription.trim()}
-                  className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
+                  className="flex items-center gap-1.5 rounded-lg bg-[#059669] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#047857] disabled:opacity-50"
                 >
                   {calculating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                   Calculate with Gemini
@@ -277,7 +277,7 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
               </div>
 
               <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[#647871] dark:text-slate-400" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -285,15 +285,15 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
                   className={`${field} w-full pl-8`}
                 />
                 {matches.length > 0 && (
-                  <ul className="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+                  <ul className="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-[#DCE7E2] bg-white shadow-lg dark:border-[#223139] dark:bg-[#131C21] [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                     {matches.map((f) => (
                       <li key={f.id}>
                         <button
                           onClick={() => addIngredient(f)}
-                          className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-700"
+                          className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-[#F4F8F6] dark:hover:bg-[#1A262D]"
                         >
                           <span className="truncate">{f.name}</span>
-                          <span className="shrink-0 text-xs text-slate-400">
+                          <span className="shrink-0 text-xs text-[#647871] dark:text-slate-400">
                             {f.servingSize} · {f.calories} kcal
                           </span>
                         </button>
@@ -309,7 +309,7 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
                     <li key={idx} className="flex items-center gap-2 text-sm">
                       <div className="min-w-0 flex-1">
                         <div className="truncate font-semibold">{i.name}</div>
-                        <div className="text-xs text-slate-400">
+                        <div className="text-xs text-[#647871] dark:text-slate-400">
                           × {i.servingSize} · {Math.round(i.calories * i.quantity)} kcal
                         </div>
                       </div>
@@ -328,7 +328,7 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
                       <button
                         onClick={() => setIngredients((l) => l.filter((_, j) => j !== idx))}
                         aria-label="Remove ingredient"
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/10"
+                        className="rounded-lg p-1.5 text-[#647871] hover:bg-rose-50 hover:text-rose-500 dark:text-slate-400 dark:hover:bg-rose-500/10"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -337,7 +337,7 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
                 </ul>
               )}
 
-              <div className="space-y-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+              <div className="space-y-1 text-xs font-semibold text-[#059669] dark:text-emerald-400">
                 <p>Whole recipe: {Math.round(batchTotals.calories)} kcal · Protein {r1(batchTotals.protein)}g · Carbs {r1(batchTotals.carbs)}g · Fat {r1(batchTotals.fat)}g</p>
                 <p>Per serving: {Math.round(totals.calories)} kcal · Protein {r1(totals.protein)}g · Carbs {r1(totals.carbs)}g · Fat {r1(totals.fat)}g</p>
               </div>
@@ -345,14 +345,14 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
               <div className="flex justify-end gap-2">
                 <button
                   onClick={resetBuilder}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="rounded-xl border border-[#DCE7E2] bg-white px-4 py-2 text-sm font-semibold text-[#4A5D57] hover:bg-[#E2EBE7] dark:border-[#1F2D35] dark:bg-[#131C21] dark:text-slate-300 dark:hover:bg-[#1A262D]"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={save}
                   disabled={saving}
-                  className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                  className="flex items-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2 text-sm font-semibold text-white hover:bg-[#047857] disabled:opacity-50"
                 >
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Save recipe
                 </button>
@@ -362,22 +362,22 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
 
           {loading ? (
             <div className="flex justify-center py-6">
-              <Loader2 className="h-5 w-5 animate-spin text-indigo-500" />
+              <Loader2 className="h-5 w-5 animate-spin text-[#059669] dark:text-emerald-400" />
             </div>
           ) : recipes.length === 0 ? (
-            <p className="py-4 text-center text-sm text-slate-400">No recipes yet. Create your first home recipe above.</p>
+            <p className="py-4 text-center text-sm text-[#4A5D57] dark:text-slate-400">No recipes yet. Create your first home recipe above.</p>
           ) : (
             <ul className="space-y-3">
               {recipes.map((r) => (
-                <li key={r.id} className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+                <li key={r.id} className="space-y-2 rounded-xl border border-[#DCE7E2] bg-[#F4F8F6]/60 p-3 dark:border-[#1F2D35] dark:bg-[#0E1519]/60">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h3 className="truncate text-sm font-bold">{r.name}</h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-[#4A5D57] dark:text-slate-400">
                         {Math.round(r.caloriesPerServing)} kcal · Protein {r.proteinPerServing}g · Carbs {r.carbsPerServing}g · Fat {r.fatPerServing}g per
                         serving · makes {r.servings}
                       </p>
-                      <p className="truncate text-[11px] text-slate-400">
+                      <p className="truncate text-[11px] text-[#647871] dark:text-slate-500">
                         {r.ingredientsJson.map((i) => i.name.split(' (')[0]).join(', ')}
                       </p>
                     </div>
@@ -385,7 +385,7 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
                       onClick={() => remove(r)}
                       disabled={busyId === r.id}
                       aria-label="Delete recipe"
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 disabled:opacity-50 dark:hover:bg-rose-500/10"
+                      className="rounded-lg p-1.5 text-[#647871] hover:bg-rose-50 hover:text-rose-500 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-rose-500/10"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -406,7 +406,7 @@ export default function RecipesModal({ open, date, onClose, onLogged }: Props) {
                     <button
                       onClick={() => logOne(r)}
                       disabled={busyId === r.id}
-                      className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+                      className="flex items-center gap-1.5 rounded-lg bg-[#059669] px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-[#047857] disabled:opacity-50"
                     >
                       {busyId === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Log 1 serving
                     </button>

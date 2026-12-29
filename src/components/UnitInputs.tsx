@@ -7,7 +7,7 @@ interface Props {
 }
 
 const inputCls =
-  'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold focus:border-indigo-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950';
+  'w-full rounded-xl border border-[#DCE7E2] bg-[#F4F8F6] px-3 py-2.5 text-sm font-semibold text-[#0F1F1C] focus:border-[#059669] focus:outline-none dark:border-[#1F2D35] dark:bg-[#0E1519] dark:text-slate-100 dark:focus:border-emerald-500';
 
 function Toggle<T extends string>({
   value,
@@ -19,7 +19,7 @@ function Toggle<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-800 dark:bg-slate-950">
+    <div className="flex rounded-lg border border-[#DCE7E2] bg-[#E2EBE7] p-0.5 dark:border-[#1F2D35] dark:bg-[#0E1519]">
       {options.map((o) => (
         <button
           key={o.value}
@@ -27,8 +27,8 @@ function Toggle<T extends string>({
           onClick={() => onChange(o.value)}
           className={`rounded-md px-2.5 py-1 text-xs font-bold transition ${
             value === o.value
-              ? 'bg-white text-indigo-600 shadow dark:bg-slate-800 dark:text-indigo-400'
-              : 'text-slate-500 dark:text-slate-400'
+              ? 'bg-white text-[#059669] shadow-sm dark:bg-[#1A262D] dark:text-emerald-400'
+              : 'text-[#4A5D57] dark:text-slate-400'
           }`}
         >
           {o.label}
@@ -61,7 +61,7 @@ export default function UnitInputs({ profile, onChange }: Props) {
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div>
         <div className="mb-1.5 flex items-center justify-between">
-          <label className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Height</label>
+          <label className="text-xs font-semibold uppercase text-[#4A5D57] dark:text-slate-400">Height</label>
           <Toggle
             value={profile.heightUnit}
             onChange={switchHeight}
@@ -114,7 +114,7 @@ export default function UnitInputs({ profile, onChange }: Props) {
 
       <div>
         <div className="mb-1.5 flex items-center justify-between">
-          <label className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Weight</label>
+          <label className="text-xs font-semibold uppercase text-[#4A5D57] dark:text-slate-400">Weight</label>
           <Toggle
             value={profile.weightUnit}
             onChange={switchWeight}

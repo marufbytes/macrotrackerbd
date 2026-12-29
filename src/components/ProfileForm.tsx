@@ -9,8 +9,8 @@ interface Props {
 }
 
 const inputCls =
-  'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold focus:border-indigo-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950';
-const labelCls = 'mb-1.5 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400';
+  'w-full rounded-xl border border-[#DCE7E2] bg-[#F4F8F6] px-3 py-2.5 text-sm font-semibold text-[#0F1F1C] focus:border-[#059669] focus:outline-none dark:border-[#1F2D35] dark:bg-[#0E1519] dark:text-slate-100 dark:focus:border-emerald-500';
+const labelCls = 'mb-1.5 block text-xs font-semibold uppercase text-[#4A5D57] dark:text-slate-400';
 
 export default function ProfileForm({ profile, disabled, onChange }: Props) {
   return (
@@ -32,7 +32,7 @@ export default function ProfileForm({ profile, disabled, onChange }: Props) {
           </div>
           <div>
             <label className={labelCls}>Gender</label>
-            <div className="flex rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-950">
+            <div className="flex rounded-xl border border-[#DCE7E2] bg-[#F4F8F6] p-1 dark:border-[#1F2D35] dark:bg-[#0E1519]">
               {(['male', 'female'] as Gender[]).map((g) => (
                 <button
                   key={g}
@@ -40,8 +40,8 @@ export default function ProfileForm({ profile, disabled, onChange }: Props) {
                   onClick={() => onChange({ gender: g })}
                   className={`flex-1 rounded-lg py-1.5 text-xs font-bold capitalize transition ${
                     profile.gender === g
-                      ? 'bg-white text-indigo-600 shadow dark:bg-slate-800 dark:text-indigo-400'
-                      : 'text-slate-500 dark:text-slate-400'
+                      ? 'bg-white text-[#059669] shadow-sm dark:bg-[#1A262D] dark:text-emerald-400'
+                      : 'text-[#4A5D57] dark:text-slate-400'
                   }`}
                 >
                   {g}
@@ -76,8 +76,8 @@ export default function ProfileForm({ profile, disabled, onChange }: Props) {
                 onClick={() => onChange({ goal: g.value as Goal })}
                 className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
                   profile.goal === g.value
-                    ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300'
-                    : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-800'
+                    ? 'border-[#059669] bg-[#ECFDF5] text-[#065F46] dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
+                    : 'border-[#DCE7E2] bg-[#F4F8F6] text-[#4A5D57] hover:bg-[#E2EBE7] dark:border-[#1F2D35] dark:bg-[#0E1519] dark:text-slate-400 dark:hover:bg-[#1A262D]'
                 }`}
               >
                 {g.label}

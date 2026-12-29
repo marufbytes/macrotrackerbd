@@ -54,7 +54,7 @@ async function compressImage(file: File): Promise<string> {
 }
 
 const inputCls =
-  'w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800';
+  'w-full rounded-lg border border-[#DCE7E2] bg-white px-2 py-1.5 text-sm text-[#0F1F1C] focus:border-[#059669] focus:outline-none dark:border-[#1F2D35] dark:bg-[#0E1519] dark:text-slate-100 dark:focus:border-emerald-500';
 const cleanFoodName = (name: string) => name.replace(/\s*\([^)]*\)\s*$/, '').trim();
 
 let keySeq = 0;
@@ -90,7 +90,7 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged, rem
     } finally { setSuggesting(false); }
   };
 
-  if (!loggedIn) return <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">Quick Add with Gemini</h3><button onClick={suggestMeals} className="flex items-center gap-1.5 rounded-xl border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-700 dark:border-emerald-500/30 dark:text-emerald-300"><Sparkles className="h-4 w-4"/>Suggest Meal</button></div><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Log in to use AI meal suggestions and quick logging.</p><button onClick={onLoginClick} className="mt-2 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white">Log in</button></section>;
+  if (!loggedIn) return <section className="rounded-2xl border border-[#BDE5D6] bg-gradient-to-br from-[#F0FDF9] to-[#F4F9F7] p-4 shadow-[0_2px_10px_rgba(15,31,28,0.05)] dark:border-[#1F3A34] dark:from-[#101F1D] dark:to-[#131C21]"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 font-bold"><Sparkles className="h-4 w-4 text-[#059669] dark:text-emerald-400" /> Quick Add with Gemini</h3><button onClick={suggestMeals} className="flex items-center gap-1.5 rounded-xl border border-[#059669]/40 bg-white px-3 py-2 text-xs font-bold text-[#059669] transition hover:bg-[#ECFDF5] dark:border-emerald-500/40 dark:bg-[#0E1519] dark:text-emerald-400 dark:hover:bg-emerald-500/10"><Sparkles className="h-4 w-4"/>Suggest Meal</button></div><p className="mt-1 text-sm text-[#4A5D57] dark:text-slate-400">Log in to use AI meal suggestions and quick logging.</p><button onClick={onLoginClick} className="mt-2 rounded-lg bg-[#059669] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#047857]">Log in</button></section>;
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -202,9 +202,9 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged, rem
   const total = items.reduce((s, i) => s + Math.round(i.calories) * i.quantity, 0);
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 font-bold"><Sparkles className="h-4 w-4 text-indigo-500" /> Quick Add with Gemini</h3><button onClick={suggestMeals} disabled={suggesting} className="flex items-center gap-1.5 rounded-xl border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-500/30 dark:text-emerald-300 dark:hover:bg-emerald-500/10">{suggesting ? <Loader2 className="h-4 w-4 animate-spin"/> : <Sparkles className="h-4 w-4"/>} Suggest Meal</button></div>
-      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+    <section className="rounded-2xl border border-[#BDE5D6] bg-gradient-to-br from-[#F0FDF9] to-[#F4F9F7] p-4 shadow-[0_2px_10px_rgba(15,31,28,0.05)] dark:border-[#1F3A34] dark:from-[#101F1D] dark:to-[#131C21]">
+      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 font-bold"><Sparkles className="h-4 w-4 text-[#059669] dark:text-emerald-400" /> Quick Add with Gemini</h3><button onClick={suggestMeals} disabled={suggesting} className="flex items-center gap-1.5 rounded-xl border border-[#059669]/40 bg-white px-3 py-2 text-xs font-bold text-[#059669] transition hover:bg-[#ECFDF5] disabled:opacity-50 dark:border-emerald-500/40 dark:bg-[#0E1519] dark:text-emerald-400 dark:hover:bg-emerald-500/10">{suggesting ? <Loader2 className="h-4 w-4 animate-spin"/> : <Sparkles className="h-4 w-4"/>} Suggest Meal</button></div>
+      <p className="mt-1 text-xs text-[#4A5D57] dark:text-slate-400">
         e.g. &quot;2 cup bhaat, 1 piece rui mach, r dal&quot;, or upload a photo of your plate.
       </p>
 
@@ -215,14 +215,14 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged, rem
           onKeyDown={(e) => e.key === 'Enter' && !parsing && analyze()}
           maxLength={1000}
           placeholder="Aj lunch e ki khaiso?"
-          className="w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 md:flex-1"
+          className="w-full min-w-0 rounded-xl border border-[#DCE7E2] bg-white px-3 py-2 text-sm text-[#0F1F1C] placeholder:text-[#647871] focus:border-[#059669] focus:outline-none dark:border-[#1F2D35] dark:bg-[#0E1519] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 md:flex-1"
         />
         <div className="flex w-full items-center gap-2 md:w-auto">
           <select
             aria-label="Default meal"
             value={defaultMeal}
             onChange={(e) => setDefaultMeal(e.target.value)}
-            className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 md:max-w-40 md:flex-none"
+            className="min-w-0 flex-1 rounded-xl border border-[#DCE7E2] bg-white px-2 py-2 text-sm text-[#0F1F1C] focus:border-[#059669] focus:outline-none dark:border-[#1F2D35] dark:bg-[#0E1519] dark:text-slate-100 dark:focus:border-emerald-500 md:max-w-40 md:flex-none"
           >
             <option value="auto">Auto (by Gemini)</option>
             {MEAL_OPTIONS.map((meal) => <option key={meal.value} value={meal.value}>{meal.label}</option>)}
@@ -239,14 +239,14 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged, rem
             onClick={() => fileRef.current?.click()}
             title="Upload or take a photo"
             aria-label="Upload or take a photo"
-            className="flex shrink-0 items-center justify-center self-stretch rounded-xl border border-slate-200 bg-slate-100 px-3 text-slate-600 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            className="flex shrink-0 items-center justify-center self-stretch rounded-xl border border-[#DCE7E2] bg-white px-3 text-[#4A5D57] transition hover:bg-[#E2EBE7] hover:text-[#0F1F1C] dark:border-[#1F2D35] dark:bg-[#0E1519] dark:text-slate-300 dark:hover:bg-[#1A262D]"
           >
             <Camera className="h-5 w-5" />
           </button>
           <button
             onClick={analyze}
             disabled={parsing || (!text.trim() && !image)}
-            className="flex shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
+            className="flex shrink-0 items-center gap-1.5 rounded-xl bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0D625B] disabled:opacity-50 dark:bg-[#059669] dark:hover:bg-[#047857]"
           >
             {parsing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Analyze
           </button>
@@ -254,14 +254,14 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged, rem
       </div>
 
       {suggestionError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">{suggestionError}</p>}
-      {suggestions.length > 0 && <div className="mt-4 grid gap-2 md:grid-cols-3">{suggestions.map((suggestion, index) => <article key={`${suggestion.name}-${index}`} className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-500/20 dark:bg-emerald-500/5"><div className="flex items-start justify-between gap-2"><h4 className="text-sm font-bold">{suggestion.name}</h4><span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold capitalize text-slate-600 dark:bg-slate-800 dark:text-slate-300">{MEAL_OPTIONS.find((meal) => meal.value === suggestion.mealType)?.label ?? 'Snacks'}</span></div><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{suggestion.portion}</p><p className="mt-2 text-xs font-semibold text-slate-700 dark:text-slate-300">{suggestion.calories} kcal · P {suggestion.protein}g · C {suggestion.carbs}g · F {suggestion.fat}g</p><button onClick={() => onLogSuggestion(suggestion)} className="mt-3 flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500"><Plus className="h-3.5 w-3.5"/>Log Meal</button></article>)}</div>}
+      {suggestions.length > 0 && <div className="mt-4 grid gap-2 md:grid-cols-3">{suggestions.map((suggestion, index) => <article key={`${suggestion.name}-${index}`} className="rounded-xl border border-[#A7F3D0] bg-white p-3 dark:border-emerald-500/20 dark:bg-[#0E1519]"><div className="flex items-start justify-between gap-2"><h4 className="text-sm font-bold">{suggestion.name}</h4><span className="shrink-0 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold capitalize text-[#065F46] dark:bg-emerald-500/15 dark:text-emerald-300">{MEAL_OPTIONS.find((meal) => meal.value === suggestion.mealType)?.label ?? 'Snacks'}</span></div><p className="mt-1 text-xs text-[#4A5D57] dark:text-slate-400">{suggestion.portion}</p><p className="mt-2 text-xs font-semibold text-[#0F1F1C] dark:text-slate-300">{suggestion.calories} kcal · P {suggestion.protein}g · C {suggestion.carbs}g · F {suggestion.fat}g</p><button onClick={() => onLogSuggestion(suggestion)} className="mt-3 flex items-center gap-1 rounded-lg bg-[#059669] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#047857]"><Plus className="h-3.5 w-3.5"/>Log Meal</button></article>)}</div>}
 
       {image && (
         <div className="mt-3 flex items-center gap-3">
           <img src={`data:image/jpeg;base64,${image}`} alt="Plate preview" className="h-16 w-16 rounded-lg object-cover" />
           <button
             onClick={() => setImage(null)}
-            className="flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-rose-500"
+            className="flex items-center gap-1 text-xs font-semibold text-[#4A5D57] hover:text-rose-500 dark:text-slate-400"
           >
             <X className="h-3.5 w-3.5" /> Remove photo
           </button>
@@ -280,7 +280,7 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged, rem
             {items.map((i) => (
               <li
                 key={i.key}
-                className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/40"
+                className="space-y-2 rounded-xl border border-[#DCE7E2] bg-white p-3 dark:border-[#1F2D35] dark:bg-[#0E1519]"
               >
                 <div className="flex gap-2">
                   <input
@@ -291,14 +291,14 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged, rem
                   />
                   <button
                     onClick={() => setItems((l) => l.filter((x) => x.key !== i.key))}
-                    className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/10"
+                    className="rounded-lg p-2 text-[#647871] transition hover:bg-rose-50 hover:text-rose-500 dark:text-slate-400 dark:hover:bg-rose-500/10"
                     aria-label="Remove item"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-                  <label className="col-span-3 text-xs text-slate-500 sm:col-span-2">
+                  <label className="col-span-3 text-xs text-[#4A5D57] dark:text-slate-400 sm:col-span-2">
                     Meal
                     <select
                       value={i.mealType}
@@ -320,7 +320,7 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged, rem
                       ['fat', 'Fat (g)'],
                     ] as const
                   ).map(([field, label]) => (
-                    <label key={field} className="text-xs text-slate-500">
+                    <label key={field} className="text-xs text-[#4A5D57] dark:text-slate-400">
                       {label}
                       <input
                         type="number"
@@ -332,32 +332,32 @@ export default function AiQuickLog({ loggedIn, date, onLoginClick, onLogged, rem
                       />
                     </label>
                   ))}
-                  {!i.isLiquid && <label className="text-xs text-slate-500">Qty
+                  {!i.isLiquid && <label className="text-xs text-[#4A5D57] dark:text-slate-400">Qty
                     <input type="number" min={0.1} step={0.5} value={i.quantity} onChange={(e) => patch(i.key, { quantity: numField(e.target.value) })} className={inputCls} />
                   </label>}
-                  <label className="text-xs text-slate-500">{i.isLiquid ? 'Amount (ml)' : 'Weight (g)'}
+                  <label className="text-xs text-[#4A5D57] dark:text-slate-400">{i.isLiquid ? 'Amount (ml)' : 'Weight (g)'}
                     <input type="number" min={1} step={5} value={i.amount} onChange={(e) => patch(i.key, { amount: numField(e.target.value) })} className={inputCls} />
                   </label>
-                  {!i.isLiquid && <label className="text-xs text-slate-500">Size
+                  {!i.isLiquid && <label className="text-xs text-[#4A5D57] dark:text-slate-400">Size
                     <select value={i.size} onChange={(e) => { const size = e.target.value as DraftItem['size']; const factor = size === 'small' ? 0.75 : size === 'large' ? 1.35 : 1; patch(i.key, { size, amount: Math.round((i.baseAmount * factor) / 5) * 5 }); }} className={inputCls}>
                       {(['small', 'medium', 'large'] as const).map((size) => { const factor = size === 'small' ? 0.75 : size === 'large' ? 1.35 : 1; const grams = Math.round((i.baseAmount * factor) / 5) * 5; return <option key={size} value={size}>{size[0].toUpperCase() + size.slice(1)} ({grams}g)</option>; })}
                     </select>
                   </label>}
                 </div>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[#647871] dark:text-slate-400">
                   Nutrition values are per unit; total {Math.round(i.calories) * i.quantity} kcal.
                 </p>
               </li>
             ))}
           </ul>
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+            <span className="text-sm font-semibold text-[#4A5D57] dark:text-slate-400">
               Total: {Math.round(total)} kcal
             </span>
             <button
               onClick={logAll}
               disabled={saving}
-              className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#047857] disabled:opacity-50"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Log All
             </button>

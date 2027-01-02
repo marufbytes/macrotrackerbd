@@ -2,7 +2,7 @@
 
 A responsive web application built to calculate health metrics and track daily calories, macros, and water intake for Bangladeshi meals.
 
-Live Site: https://meal-calorie-calculator-lime.vercel.app/  
+Live Site: https://macrotrackerbd.vercel.app/  
 GitHub: https://github.com/marufbytes/meal_calorie_calculator
 
 ---
